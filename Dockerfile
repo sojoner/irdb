@@ -57,7 +57,7 @@ RUN --mount=type=cache,target=/root/.cargo/registry \
     /root/.cargo/bin/cargo pgrx install --release
 
 # Clone Apache AGE (separate layer for better caching)
-RUN git clone --branch v${AGE_VERSION} https://github.com/apache/age.git /tmp/age
+RUN git clone --branch PG${PG_MAJOR_VERSION}/v${AGE_VERSION}-rc0 https://github.com/apache/age.git /tmp/age
 
 # Build Apache AGE extension using PostgreSQL module system
 RUN cd /tmp/age && \
