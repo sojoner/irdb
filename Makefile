@@ -6,7 +6,7 @@ CLUSTER_NAME ?= irdb-cluster
 NAMESPACE ?= irdb
 OPERATOR_NAMESPACE ?= cnpg-system
 IMAGE_NAME ?= sojoner/database
-IMAGE_TAG_CURRENT ?= 0.0.9
+IMAGE_TAG_CURRENT ?= 0.0.10
 IMAGE_TAG_PG_VERSION ?= 17
 DB_PASSWORD ?= custom_secure_password_123
 DB_USER ?= postgres
@@ -17,6 +17,10 @@ DB_PORT ?= 5432
 DOCKER_BUILDKIT ?= 1
 BUILDKIT_PROGRESS ?= plain
 BUILD_CACHE_DIR ?= /tmp/docker-build-cache
+
+# Multi-platform build configuration
+PLATFORMS ?= linux/amd64,linux/arm64
+REGISTRY ?= docker.io
 
 # Colors for output
 CYAN := \033[0;36m
@@ -57,7 +61,7 @@ help: ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | grep -E 'compose-' | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(CYAN)%-30s$(NC) %s\n", $$1, $$2}'
 	@echo ''
 	@echo '$(YELLOW)Docker Build Performance:$(NC)'
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | grep -E '(^build|build-)' | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(CYAN)%-30s$(NC) %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | grep -E '(^build|build-|multiarch)' | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(CYAN)%-30s$(NC) %s\n", $$1, $$2}'
 	@echo ''
 	@echo '$(YELLOW)Cleanup:$(NC)'
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | grep -E 'clean-' | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(CYAN)%-30s$(NC) %s\n", $$1, $$2}'
@@ -615,6 +619,54 @@ build-no-cache: ## Build Docker image without using cache (clean rebuild)
 	@echo "  - $(IMAGE_NAME):$(IMAGE_TAG_CURRENT)"
 	@echo "  - $(IMAGE_NAME):latest"
 
+.PHONY: build-multiarch
+build-multiarch: build-init-buildx ## Build multi-platform image (linux/amd64,linux/arm64) with local cache
+	@echo "$(CYAN)Building multi-platform Docker image for: $(PLATFORMS)...$(NC)"
+	@mkdir -p $(BUILD_CACHE_DIR)
+	@DOCKER_BUILDKIT=$(DOCKER_BUILDKIT) docker buildx build \
+		--platform $(PLATFORMS) \
+		--cache-from=type=local,src=$(BUILD_CACHE_DIR) \
+		--cache-to=type=local,dest=$(BUILD_CACHE_DIR),mode=max \
+		-t $(IMAGE_NAME):$(IMAGE_TAG_CURRENT) \
+		-t $(IMAGE_NAME):latest \
+		--load \
+		.
+	@echo "$(GREEN)✓ Multi-platform image built locally:$(NC)"
+	@echo "  - Platforms: $(PLATFORMS)"
+	@echo "  - Tags: $(IMAGE_NAME):$(IMAGE_TAG_CURRENT), $(IMAGE_NAME):latest"
+	@echo "$(YELLOW)Note: --load works for single platform. For multi-platform export, use 'build-multiarch-registry'$(NC)"
+
+.PHONY: build-multiarch-registry
+build-multiarch-registry: build-init-buildx ## Build and push multi-platform image to registry
+	@echo "$(CYAN)Building and pushing multi-platform Docker image for: $(PLATFORMS)...$(NC)"
+	@echo "$(YELLOW)Registry: $(REGISTRY)$(NC)"
+	@DOCKER_BUILDKIT=$(DOCKER_BUILDKIT) docker buildx build \
+		--platform $(PLATFORMS) \
+		--push \
+		--cache-from=type=registry,ref=$(IMAGE_NAME):buildcache \
+		--cache-to=type=registry,ref=$(IMAGE_NAME):buildcache,mode=max \
+		-t $(IMAGE_NAME):$(IMAGE_TAG_CURRENT) \
+		-t $(IMAGE_NAME):latest \
+		.
+	@echo "$(GREEN)✓ Multi-platform image built and pushed:$(NC)"
+	@echo "  - Platforms: $(PLATFORMS)"
+	@echo "  - Registry: $(REGISTRY)"
+	@echo "  - Tags: $(IMAGE_NAME):$(IMAGE_TAG_CURRENT), $(IMAGE_NAME):latest"
+
+.PHONY: build-multiarch-no-cache
+build-multiarch-no-cache: build-init-buildx ## Build multi-platform image without cache
+	@echo "$(CYAN)Building multi-platform Docker image (no cache) for: $(PLATFORMS)...$(NC)"
+	@DOCKER_BUILDKIT=$(DOCKER_BUILDKIT) docker buildx build \
+		--platform $(PLATFORMS) \
+		--no-cache \
+		-t $(IMAGE_NAME):$(IMAGE_TAG_CURRENT) \
+		-t $(IMAGE_NAME):latest \
+		--push \
+		.
+	@echo "$(GREEN)✓ Multi-platform image built (clean):$(NC)"
+	@echo "  - Platforms: $(PLATFORMS)"
+	@echo "  - Tags: $(IMAGE_NAME):$(IMAGE_TAG_CURRENT), $(IMAGE_NAME):latest"
+
 .PHONY: compose-build
 compose-build: build ## Alias for 'build' target (BuildKit cached build)
 
@@ -673,12 +725,18 @@ build-info: ## Show Docker and BuildKit information
 	@echo "  BuildKit Enabled: $(DOCKER_BUILDKIT)"
 	@echo "  Build Progress: $(BUILDKIT_PROGRESS)"
 	@echo "  Cache Location: $(BUILD_CACHE_DIR)"
+	@echo "  Supported Platforms: $(PLATFORMS)"
 	@echo ""
-	@echo "$(CYAN)Available build targets:$(NC)"
+	@echo "$(CYAN)Single-platform build targets:$(NC)"
 	@echo "  make build            - Local cache (recommended for local dev)"
 	@echo "  make build-fast       - Explicit local cache build"
 	@echo "  make build-registry   - Registry cache (for CI/CD with registry access)"
 	@echo "  make build-no-cache   - Clean rebuild without any cache"
+	@echo ""
+	@echo "$(CYAN)Multi-platform build targets ($(PLATFORMS)):$(NC)"
+	@echo "  make build-multiarch           - Build for all platforms with local cache"
+	@echo "  make build-multiarch-registry  - Build and push to registry for all platforms"
+	@echo "  make build-multiarch-no-cache  - Clean multi-platform build (pushes to registry)"
 
 ##@ Cleanup
 

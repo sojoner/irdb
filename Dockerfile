@@ -1,19 +1,19 @@
 # Version variables for easier maintenance and updates
-ARG POSTGRES_VERSION=18.1
+ARG POSTGRES_VERSION=18.3
 ARG POSTGRES_VARIANT=bookworm
 ARG PG_MAJOR_VERSION=18
-ARG CARGO_PGRX_VERSION=0.16.1
-ARG PARADEDB_VERSION=0.21.2
+ARG CARGO_PGRX_VERSION=0.17.0
+ARG PARADEDB_VERSION=0.22.3
 ARG AGE_VERSION=1.7.0
 
-# Build stage - contains all build tools and dependencies
-FROM postgres:${POSTGRES_VERSION}-${POSTGRES_VARIANT} AS builder
+# Multi-platform build stage - supports linux/amd64 and linux/arm64
+FROM --platform=$BUILDPLATFORM postgres:${POSTGRES_VERSION}-${POSTGRES_VARIANT} AS builder
 
 # Configure APT to avoid interactive prompts
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PG_MAJOR_VERSION=18
-ENV CARGO_PGRX_VERSION=0.16.1
-ENV PARADEDB_VERSION=0.21.2
+ENV CARGO_PGRX_VERSION=0.17.0
+ENV PARADEDB_VERSION=0.22.3
 ENV AGE_VERSION=1.7.0
 
 # Install build dependencies
@@ -39,8 +39,11 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 RUN /root/.cargo/bin/cargo install cargo-pgrx --version ${CARGO_PGRX_VERSION} --locked
 
 # Set Rust build environment for optimized compilation
-ENV CARGO_BUILD_JOBS=8
 ENV RUSTFLAGS="-C opt-level=3"
+
+# Configure Cargo to use 8 parallel jobs
+RUN mkdir -p /root/.cargo && \
+    echo '[build]\njobs = 8' >> /root/.cargo/config.toml
 
 # Clone ParadeDB (separate layer for better caching)
 RUN git clone --branch v${PARADEDB_VERSION} https://github.com/paradedb/paradedb.git /tmp/paradedb
@@ -62,7 +65,7 @@ RUN cd /tmp/age && \
     make install
 
 # Runtime stage - minimal PostgreSQL image with only necessary components
-FROM postgres:${POSTGRES_VERSION}-${POSTGRES_VARIANT} AS runtime
+FROM --platform=$TARGETPLATFORM postgres:${POSTGRES_VERSION}-${POSTGRES_VARIANT} AS runtime
 
 # Configure APT to avoid interactive prompts
 ENV DEBIAN_FRONTEND=noninteractive
