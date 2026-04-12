@@ -29,6 +29,11 @@ services:
     image: docker.io/sojoner/database:latest
     build:
       context: .
+      # For multi-platform builds, specify target platforms
+      # Comment/remove this line for local single-platform builds
+      # platforms:
+      #   - linux/amd64
+      #   - linux/arm64
     container_name: database
     environment:
       POSTGRES_PASSWORD: custom_secure_password_123  

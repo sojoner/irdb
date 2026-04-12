@@ -670,6 +670,24 @@ build-multiarch-no-cache: build-init-buildx ## Build multi-platform image withou
 .PHONY: compose-build
 compose-build: build ## Alias for 'build' target (BuildKit cached build)
 
+.PHONY: compose-build-multi
+compose-build-multi: ## Build multi-platform image (linux/amd64,linux/arm64) - requires push to registry
+	@echo "$(CYAN)Building multi-platform Docker image (amd64 + arm64)...$(NC)"
+	@echo "$(YELLOW)Note: This requires pushing to a registry. Set IMAGE_NAME=your-registry/image$(NC)"
+	@docker buildx build --platform linux/amd64,linux/arm64 \
+		-t $(IMAGE_NAME):$(IMAGE_TAG_CURRENT) \
+		-t $(IMAGE_NAME):latest \
+		--push .
+	@echo "$(GREEN)✓ Multi-platform image built and pushed as:$(NC)"
+	@echo "  - $(IMAGE_NAME):$(IMAGE_TAG_CURRENT)"
+	@echo "  - $(IMAGE_NAME):latest"
+
+.PHONY: compose-build-setup
+compose-build-setup: ## Setup Docker buildx builder for multi-platform builds (macOS/Linux)
+	@echo "$(CYAN)Setting up Docker buildx builder...$(NC)"
+	@docker buildx create --use --name irdb-builder || docker buildx use irdb-builder
+	@echo "$(GREEN)✓ buildx builder 'irdb-builder' ready for multi-platform builds$(NC)"
+
 .PHONY: compose-up
 compose-up: ## Start Docker Compose services
 	@echo "$(CYAN)Starting Docker Compose services...$(NC)"
@@ -696,6 +714,10 @@ compose-logs: ## View Docker Compose logs
 
 .PHONY: compose-restart
 compose-restart: compose-down compose-up ## Restart Docker Compose services
+
+.PHONY: test-extensions
+test-extensions: ## Test extensions (pgvector, pg_search, age) in Docker
+	@./scripts/test-extensions-docker.sh $(IMAGE_NAME):$(IMAGE_TAG_CURRENT)
 
 ##@ Docker Build Performance
 

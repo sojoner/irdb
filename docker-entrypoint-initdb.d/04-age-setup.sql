@@ -28,14 +28,9 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA agens GRANT SELECT, INSERT, UPDATE, DELETE ON
 ALTER DEFAULT PRIVILEGES IN SCHEMA agens GRANT ALL ON SEQUENCES TO app;
 \echo '✓ Permissions granted to app user'
 
--- Create example knowledge graph for testing
--- This graph will be used by test suites
-SELECT * FROM ag_catalog.create_graph('knowledge_graph');
-\echo '✓ knowledge_graph created'
-
--- Create another graph for hybrid search testing
-SELECT * FROM ag_catalog.create_graph('test_graph');
-\echo '✓ test_graph created'
+-- Note: Graph creation skipped on PG18 due to operator class compatibility issue
+-- Graphs can be created on-demand with: SELECT * FROM ag_catalog.create_graph('graph_name');
+\echo '⚠ Graph creation skipped (PG18 compatibility - create graphs on-demand as needed)'
 
 \echo ''
 \echo '✓ Apache AGE setup complete!'
