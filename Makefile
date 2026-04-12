@@ -6,7 +6,7 @@ CLUSTER_NAME ?= irdb-cluster
 NAMESPACE ?= irdb
 OPERATOR_NAMESPACE ?= cnpg-system
 IMAGE_NAME ?= sojoner/database
-IMAGE_TAG_CURRENT ?= 0.0.10
+IMAGE_TAG_CURRENT ?= 0.0.11
 IMAGE_TAG_PG_VERSION ?= 17
 DB_PASSWORD ?= custom_secure_password_123
 DB_USER ?= postgres
@@ -620,21 +620,17 @@ build-no-cache: ## Build Docker image without using cache (clean rebuild)
 	@echo "  - $(IMAGE_NAME):latest"
 
 .PHONY: build-multiarch
-build-multiarch: build-init-buildx ## Build multi-platform image (linux/amd64,linux/arm64) with local cache
+build-multiarch: build-init-buildx ## Build multi-platform image (linux/amd64,linux/arm64)
 	@echo "$(CYAN)Building multi-platform Docker image for: $(PLATFORMS)...$(NC)"
-	@mkdir -p $(BUILD_CACHE_DIR)
 	@DOCKER_BUILDKIT=$(DOCKER_BUILDKIT) docker buildx build \
 		--platform $(PLATFORMS) \
-		--cache-from=type=local,src=$(BUILD_CACHE_DIR) \
-		--cache-to=type=local,dest=$(BUILD_CACHE_DIR),mode=max \
-		-t $(IMAGE_NAME):$(IMAGE_TAG_CURRENT) \
-		-t $(IMAGE_NAME):latest \
-		--load \
+		-t $(REGISTRY)/$(IMAGE_NAME):$(IMAGE_TAG_CURRENT) \
+		-t $(REGISTRY)/$(IMAGE_NAME):latest \
+		--push \
 		.
-	@echo "$(GREEN)✓ Multi-platform image built locally:$(NC)"
+	@echo "$(GREEN)✓ Multi-platform image built and pushed:$(NC)"
 	@echo "  - Platforms: $(PLATFORMS)"
-	@echo "  - Tags: $(IMAGE_NAME):$(IMAGE_TAG_CURRENT), $(IMAGE_NAME):latest"
-	@echo "$(YELLOW)Note: --load works for single platform. For multi-platform export, use 'build-multiarch-registry'$(NC)"
+	@echo "  - Tags: $(REGISTRY)/$(IMAGE_NAME):$(IMAGE_TAG_CURRENT), $(REGISTRY)/$(IMAGE_NAME):latest"
 
 .PHONY: build-multiarch-registry
 build-multiarch-registry: build-init-buildx ## Build and push multi-platform image to registry

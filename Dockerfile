@@ -48,11 +48,8 @@ RUN mkdir -p /root/.cargo && \
 # Clone ParadeDB (separate layer for better caching)
 RUN git clone --branch v${PARADEDB_VERSION} https://github.com/paradedb/paradedb.git /tmp/paradedb
 
-# Build ParadeDB pgsearch extension with cache mounts
-RUN --mount=type=cache,target=/root/.cargo/registry \
-    --mount=type=cache,target=/root/.cargo/git \
-    --mount=type=cache,target=/tmp/paradedb/pg_search/target \
-    cd /tmp/paradedb/pg_search && \
+# Build ParadeDB pgsearch extension
+RUN cd /tmp/paradedb/pg_search && \
     /root/.cargo/bin/cargo pgrx init --pg${PG_MAJOR_VERSION}=/usr/lib/postgresql/${PG_MAJOR_VERSION}/bin/pg_config && \
     /root/.cargo/bin/cargo pgrx install --release
 
