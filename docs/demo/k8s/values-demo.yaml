@@ -1,0 +1,69 @@
+# IRDB demo overlay — layer on top of values-dev.yaml.
+#
+# Usage:
+#   helm install irdb-postgres k8s/ \
+#     --namespace irdb --create-namespace \
+#     -f k8s/values-dev.yaml \
+#     -f .demo/k8s/values-demo.yaml
+#
+# What this adds vs values-dev.yaml:
+#   1. Pins to the latest built image tag (0.0.11)
+#   2. Enables Apache AGE extension at initdb time (CNPG path)
+#   3. Turns on CloudNativePG metrics + PodMonitor so kube-prometheus-stack scrapes it
+#   4. Adds `age` to shared_preload_libraries
+
+image:
+  repository: sojoner/database
+  tag: "0.0.11"
+  majorVersion: 18
+
+cnpg:
+  version:
+    postgresql: "18"
+
+  cluster:
+    # Image is built on PG18 — catalog and ref must both say 18
+    imageCatalogRef:
+      kind: ClusterImageCatalog
+      name: sojoner-catalog
+      major: 18
+
+    storage:
+      size: 5Gi
+      storageClass: standard
+
+    postgresql:
+      shared_preload_libraries:
+        - pg_search
+        - pg_stat_statements
+        - age
+      parameters:
+        log_min_duration_statement: "100"
+        pg_stat_statements.track: "all"
+        pg_stat_statements.max: "10000"
+
+    # CNPG exposes Prometheus metrics on :9187 — let kube-prometheus-stack find them
+    monitoring:
+      enabled: true
+      podMonitorEnabled: true
+      podMonitorMetricRelabelings: []
+      # Optional: custom queries (commented; default ones from CNPG are enough for dashboard 20417)
+      # customQueriesConfigMap:
+      #   - name: cnpg-custom-queries
+      #     key: queries.yaml
+
+    initdb:
+      database: database
+      owner: postgres
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS vector;
+        - CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
+        - CREATE EXTENSION IF NOT EXISTS pg_trgm;
+        - CREATE EXTENSION IF NOT EXISTS btree_gin;
+        - CREATE EXTENSION IF NOT EXISTS pg_search;
+        - CREATE EXTENSION IF NOT EXISTS age;
+        - GRANT USAGE ON SCHEMA ag_catalog TO app;
+
+catalog:
+  enabled: true
+  name: sojoner-catalog

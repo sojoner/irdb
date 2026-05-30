@@ -1,0 +1,314 @@
+# Chainsaw end-to-end test: drives the entire IRDB demo and produces PNG
+# evidence in .demo/e2e/artifacts/ for the slide deck.
+#
+# Pre-flight (NOT covered by this test):
+#   make build create-cluster install-operator retag-image load-image
+#   LM Studio running on :1234 with text-embedding-nomic-embed-text-v1.5
+#   python3.12 -m venv .demo/.venv312 && pip install -r .demo/data/requirements.txt networkx
+#   brew install charmbracelet/tap/freeze
+#   helm + kubectl in PATH
+#
+# Run:
+#   cd .demo/e2e && PATH=$HOME/bin:$PATH chainsaw test
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: irdb-full-demo
+spec:
+  description: |
+    Full IRDB demo as e2e steps:
+      0) verify pre-flight
+      1) install monitoring stack (PrometheusRule CRD needed for IRDB chart)
+      2) helm deploy (asserts CNPG Cluster ready)
+      3) open port-forward, verify extensions
+      4) apply news schema
+      5) python import of 2k AG-News (LM Studio embeddings)
+      6) seed AGE knowledge graph
+      7) psql tour — BM25 + facets + vector + Cypher
+      8) python retrieval + matplotlib charts (copies PNGs into artifacts/)
+      9) Grafana screenshots (CNPG dashboard)
+     10) render gallery.md + gallery.html
+  timeouts:
+    apply: 30s
+    assert: 5m
+    exec: 10m
+  namespace: irdb
+  skipDelete: true
+
+  steps:
+    # ─────────────────────────────────────────────────────────────────────
+    - name: 00-prereqs
+      description: kubectl/helm/kind reachable, image loaded, LM Studio up
+      try:
+        - script:
+            content: |
+              set -euo pipefail
+              . "$(git rev-parse --show-toplevel)/.demo/e2e/scripts/lib.sh"
+              command -v helm     >/dev/null || fail "helm not found"
+              command -v kubectl  >/dev/null || fail "kubectl not found"
+              command -v psql     >/dev/null || fail "psql not found"
+              kubectl get nodes              >/dev/null  || fail "no kind cluster"
+              kubectl -n cnpg-system get deploy cnpg-cloudnative-pg >/dev/null \
+                  || fail "CloudNativePG operator missing — run 'make install-operator'"
+              curl -fsS -m 3 "$EMBED_BASE_URL/v1/models" >/dev/null \
+                  || warn "LM Studio not reachable on $EMBED_BASE_URL — import will fail"
+              "$SCRIPTS/capture.sh" 00-prereqs \
+                  "kubectl get nodes -o wide && echo && kubectl get deploy -n cnpg-system"
+
+    # ─────────────────────────────────────────────────────────────────────
+    - name: 01-install-monitoring
+      description: kube-prometheus-stack + CNPG dashboard 20417 (CRD needed for IRDB deploy)
+      try:
+        - script:
+            timeout: 8m
+            content: |
+              set -euo pipefail
+              . "$(git rev-parse --show-toplevel)/.demo/e2e/scripts/lib.sh"
+              bash "$REPO_ROOT/.demo/monitoring/install_monitoring.sh"
+              kubectl wait --for=condition=Available deploy/kps-grafana \
+                  -n monitoring --timeout=5m
+              pkill -f "port-forward.*kps-grafana" 2>/dev/null || true
+              nohup kubectl port-forward -n monitoring svc/kps-grafana 3000:80 \
+                  >/tmp/grafana-pf.log 2>&1 &
+              sleep 5
+              "$SCRIPTS/capture.sh" 01-monitoring \
+                  "kubectl get pods -n monitoring && echo && kubectl get podmonitor -A"
+
+    # ─────────────────────────────────────────────────────────────────────
+    - name: 02-deploy-irdb
+      description: helm install IRDB + demo overlay, wait for cluster Ready
+      try:
+        - script:
+            timeout: 8m
+            content: |
+              set -euo pipefail
+              . "$(git rev-parse --show-toplevel)/.demo/e2e/scripts/lib.sh"
+              cd "$REPO_ROOT"
+              helm dependency update k8s/ >/dev/null
+              helm upgrade --install irdb-postgres k8s/ \
+                  --namespace irdb --create-namespace \
+                  -f k8s/values-dev.yaml -f .demo/k8s/values-demo.yaml \
+                  --wait --timeout 6m
+              kubectl wait --for=condition=Ready pod \
+                  -l cnpg.io/cluster=irdb-postgres-cnpg -n irdb --timeout=300s
+              "$SCRIPTS/capture.sh" 02-deploy \
+                  "kubectl get cluster,pods -n irdb -o wide"
+        - assert:
+            resource:
+              apiVersion: postgresql.cnpg.io/v1
+              kind: Cluster
+              metadata: { name: irdb-postgres-cnpg, namespace: irdb }
+              status:
+                readyInstances: 1
+
+    # ─────────────────────────────────────────────────────────────────────
+    - name: 03-extensions-loaded
+      description: open port-forward, create database, prove all 4 extensions live
+      try:
+        - script:
+            content: |
+              set -euo pipefail
+              . "$(git rev-parse --show-toplevel)/.demo/e2e/scripts/lib.sh"
+              # Background port-forward persists across steps via nohup.
+              pkill -f "port-forward.*irdb-postgres-cnpg-rw" 2>/dev/null || true
+              nohup kubectl port-forward -n irdb svc/irdb-postgres-cnpg-rw 5432:5432 \
+                  >/tmp/pg-pf.log 2>&1 &
+              sleep 4
+              # Create 'database' if the chart initdb didn't (older chart without database:)
+              psql "$DATABASE_URL" -c "SELECT 1" >/dev/null 2>&1 || {
+                  _PGPASS=$(kubectl get secret -n irdb irdb-postgres-cnpg-superuser \
+                      -o jsonpath='{.data.password}' | base64 -d)
+                  PGPASSWORD="$_PGPASS" psql -h localhost -p 5432 -U postgres -c \
+                      "CREATE DATABASE database OWNER postgres;" 2>/dev/null || true
+                  PGPASSWORD="$_PGPASS" psql -h localhost -p 5432 -U postgres -d database -c \
+                      "CREATE EXTENSION IF NOT EXISTS vector;
+                       CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
+                       CREATE EXTENSION IF NOT EXISTS pg_trgm;
+                       CREATE EXTENSION IF NOT EXISTS btree_gin;
+                       CREATE EXTENSION IF NOT EXISTS pg_search;
+                       CREATE EXTENSION IF NOT EXISTS age;" 2>/dev/null || true
+              }
+              "$SCRIPTS/capture.sh" 03-extensions \
+                  "psql \"$DATABASE_URL\" -c '\\dx'"
+              # Hard assertion: extension set must include all four.
+              psql "$DATABASE_URL" -tAc \
+                  "SELECT string_agg(extname,',' ORDER BY extname) FROM pg_extension" \
+                  | tee /tmp/ext.txt
+              for x in vector pg_search age pg_trgm; do
+                  grep -q "$x" /tmp/ext.txt || fail "extension $x missing"
+              done
+
+    # ─────────────────────────────────────────────────────────────────────
+    - name: 04-schema
+      description: news.articles + BM25 + HNSW + AGE news_graph
+      try:
+        - script:
+            content: |
+              set -euo pipefail
+              . "$(git rev-parse --show-toplevel)/.demo/e2e/scripts/lib.sh"
+              psql "$DATABASE_URL" -f "$REPO_ROOT/.demo/data/01_schema.sql" \
+                  2>&1 | tee /tmp/schema.log
+              "$SCRIPTS/capture.sh" 04-schema --from-file /tmp/schema.log
+
+    # ─────────────────────────────────────────────────────────────────────
+    - name: 05-import-news
+      description: 2k AG-News rows via LM Studio embeddings
+      try:
+        - script:
+            timeout: 8m
+            content: |
+              set -euo pipefail
+              . "$(git rev-parse --show-toplevel)/.demo/e2e/scripts/lib.sh"
+              source "$REPO_ROOT/.demo/.venv/bin/activate" 2>/dev/null || true
+              python3 "$REPO_ROOT/.demo/data/02_import_news.py" 2>&1 \
+                  | grep -E "^(→|✓|✗|embed)" | tee /tmp/import.log
+              "$SCRIPTS/capture.sh" 05-import --from-file /tmp/import.log
+              # Sanity row-count assertion — retry to tolerate brief pg_search background panic
+              sleep 3
+              N=$(psql "$DATABASE_URL" -tAc "SELECT count(*) FROM news.articles" 2>/dev/null || echo 0)
+              N=$(echo "$N" | tr -d '[:space:]')
+              [ "${N:-0}" -ge 1900 ] || fail "expected ≥1900 rows, got ${N:-0}"
+
+    # ─────────────────────────────────────────────────────────────────────
+    - name: 06-seed-graph
+      description: build news_graph edges from the rows we just wrote
+      try:
+        - script:
+            content: |
+              set -euo pipefail
+              . "$(git rev-parse --show-toplevel)/.demo/e2e/scripts/lib.sh"
+              psql "$DATABASE_URL" -f "$REPO_ROOT/.demo/data/03_seed_graph.sql" \
+                  2>&1 | tee /tmp/graph.log
+              "$SCRIPTS/capture.sh" 06-graph-seed --from-file /tmp/graph.log
+
+    # ─────────────────────────────────────────────────────────────────────
+    - name: 07-psql-tour
+      description: BM25 + facets + vector + Cypher in one psql session
+      try:
+        - script:
+            content: |
+              set -euo pipefail
+              . "$(git rev-parse --show-toplevel)/.demo/e2e/scripts/lib.sh"
+              psql "$DATABASE_URL" 2>&1 <<'SQL' | tee /tmp/tour.log
+              \timing on
+              \echo '── BM25: "ai chip" ──'
+              SELECT id, paradedb.score(id) AS score, left(title,60) AS title
+              FROM news.articles
+              WHERE title @@@ 'ai chip' OR body @@@ 'ai chip'
+              ORDER BY score DESC LIMIT 5;
+
+              \echo '── facets ──'
+              SELECT c.name, count(*) FROM news.articles a
+              JOIN news.categories c ON c.id = a.category_id
+              WHERE a.title @@@ 'company' OR a.body @@@ 'company'
+              GROUP BY c.name ORDER BY 2 DESC;
+
+              \echo '── vector NN ──'
+              WITH q AS (SELECT embedding AS v FROM news.articles ORDER BY random() LIMIT 1)
+              SELECT a.id, left(a.title,60), 1 - (a.embedding <=> q.v) AS sim
+              FROM news.articles a, q ORDER BY a.embedding <=> q.v LIMIT 5;
+
+              LOAD 'age';
+              SET search_path = ag_catalog, "$user", public;
+              \echo '── Cypher: most-mentioned entities in Sci/Tech ──'
+              SELECT * FROM cypher('news_graph', $$
+                MATCH (a:Article)-[:IN_CATEGORY]->(:Category {name:'Sci/Tech'}),
+                      (a)-[:MENTIONS]->(e:Entity)
+                RETURN e.name, count(a) AS n ORDER BY n DESC LIMIT 10
+              $$) AS (name agtype, n agtype);
+              SQL
+              "$SCRIPTS/capture.sh" 07-psql-tour --from-file /tmp/tour.log
+
+    # ─────────────────────────────────────────────────────────────────────
+    - name: 08-python-retrieval
+      description: 4 retrieval modes, latency + overlap + graph PNGs
+      try:
+        - script:
+            timeout: 5m
+            content: |
+              set -euo pipefail
+              . "$(git rev-parse --show-toplevel)/.demo/e2e/scripts/lib.sh"
+              source "$REPO_ROOT/.demo/.venv/bin/activate" 2>/dev/null || true
+              python3 "$REPO_ROOT/.demo/queries/retrieve_and_plot.py" \
+                  "ai chip startup raises funding" 2>&1 | tee /tmp/retrieval.log
+              "$SCRIPTS/capture.sh" 08-python-retrieval --from-file /tmp/retrieval.log
+              # Copy the matplotlib outputs into artifacts/ so the gallery picks them up.
+              cp "$REPO_ROOT/.demo/queries/out/latency.png" "$ARTIFACTS/09-latency-chart.png"
+              cp "$REPO_ROOT/.demo/queries/out/overlap.png" "$ARTIFACTS/10-overlap-chart.png"
+              [[ -f "$REPO_ROOT/.demo/queries/out/graph.png" ]] && \
+                  cp "$REPO_ROOT/.demo/queries/out/graph.png" "$ARTIFACTS/11-graph-viz.png" || true
+
+    # ─────────────────────────────────────────────────────────────────────
+    - name: 09-grafana-screenshots
+      description: snapshot all dashboards referenced by the slide deck appendix
+      try:
+        - script:
+            content: |
+              set -euo pipefail
+              . "$(git rev-parse --show-toplevel)/.demo/e2e/scripts/lib.sh"
+              GF="http://localhost:3000"
+              RANGE="from=now-24h&to=now"
+
+              # IRDB platform dashboard
+              "$SCRIPTS/grafana_screenshot.sh" g-irdb-platform \
+                "/d/irdb-platform/irdb-e28094-sovereign-data-platform?orgId=1&${RANGE}&kiosk"
+
+              # CloudNativePG official dashboard
+              "$SCRIPTS/grafana_screenshot.sh" g-cloudnative-pg \
+                "/d/cloudnative-pg/cloudnativepg?orgId=1&${RANGE}&kiosk"
+
+              # K8s Namespace (Pods) — irdb namespace
+              "$SCRIPTS/grafana_screenshot.sh" g-k8s-namespace-pods \
+                "/d/85a562078cdf77779eaa1add43ccec1e/kubernetes-compute-resources-namespace-pods?orgId=1&${RANGE}&var-datasource=default&var-cluster=&var-namespace=irdb&kiosk"
+
+              # K8s Pod drill-down — primary postgres pod
+              "$SCRIPTS/grafana_screenshot.sh" g-k8s-pod-postgres \
+                "/d/6581e46e4e5c7ba40a07646395ef7b23/kubernetes-compute-resources-pod?orgId=1&${RANGE}&var-datasource=default&var-cluster=&var-namespace=irdb&var-pod=irdb-postgres-cnpg-1&kiosk"
+
+              # Node Exporter / Nodes
+              "$SCRIPTS/grafana_screenshot.sh" g-node-exporter \
+                "/d/7d57716318ee0dddbac5a7f451fb7753/node-exporter-nodes?orgId=1&${RANGE}&kiosk"
+
+              # K8s cluster state via kubectl + freeze
+              {
+                echo "$ kubectl get nodes -o wide"
+                kubectl get nodes -o wide
+                echo ""
+                echo "$ kubectl get pods -n irdb && kubectl get pods -n monitoring"
+                kubectl get pods -n irdb
+                echo "---"
+                kubectl get pods -n monitoring
+                echo ""
+                echo "$ kubectl get cluster.postgresql.cnpg.io -n irdb"
+                kubectl get cluster.postgresql.cnpg.io -n irdb 2>/dev/null || true
+              } > "${ARTIFACTS}/g-k8s-cluster-state.txt" 2>&1
+              "$SCRIPTS/capture.sh" g-k8s-cluster-state --from-file "${ARTIFACTS}/g-k8s-cluster-state.txt"
+
+              # Prometheus scrape targets (port-forward :9090 if not already up)
+              if ! curl -fsS -m 2 http://localhost:9090/-/healthy >/dev/null 2>&1; then
+                nohup kubectl port-forward -n monitoring svc/prometheus-operated 9090:9090 \
+                  >/tmp/prom-pf.log 2>&1 &
+                sleep 5
+              fi
+              CHROME=$(find_chrome) && \
+              "$CHROME" --headless=new --disable-gpu --no-sandbox \
+                --hide-scrollbars --force-device-scale-factor=1 \
+                --window-size=1600,1000 --virtual-time-budget=5000 \
+                --user-data-dir="$(mktemp -d)" \
+                --screenshot="${ARTIFACTS}/g-prometheus-targets.png" \
+                "http://localhost:9090/targets" >/dev/null 2>&1 \
+                && log "chrome → g-prometheus-targets.png" || warn "Prometheus screenshot skipped"
+
+    # ─────────────────────────────────────────────────────────────────────
+    - name: 10-gallery
+      description: build gallery.md + gallery.html for slide embedding
+      try:
+        - script:
+            content: |
+              set -euo pipefail
+              . "$(git rev-parse --show-toplevel)/.demo/e2e/scripts/lib.sh"
+              bash "$SCRIPTS/render_gallery.sh"
+              ls -lh "$ARTIFACTS"
+              echo
+              echo "✓ open the gallery:  open $ARTIFACTS/gallery.html"
+              echo "✓ slide deck imports: .demo/slides.md → 'Evidence' appendix"

@@ -16,3 +16,18 @@ venv/
 target/
 Cargo.lock
 **/*.rs.bk
+
+# Demo — generated artifacts (regenerated during demo run)
+docs/demo/.venv
+docs/demo/.venv/
+docs/demo/.venv*/
+docs/demo/e2e/artifacts/
+docs/demo/queries/out/
+docs/demo/demo/
+
+# Playwright MCP tool output
+.playwright-mcp/
+
+# Temporary screenshots (Playwright validation output at repo root)
+slide-*.png
+grafana-*.png

@@ -1,0 +1,22 @@
+# Chainsaw global config — applied to every test in this directory.
+# Run from .demo/e2e/:
+#   chainsaw test
+apiVersion: chainsaw.kyverno.io/v1alpha2
+kind: Configuration
+metadata:
+  name: irdb-e2e
+spec:
+  parallel: 1                   # demo is sequential by nature
+  failFast: true
+  timeouts:
+    apply: 30s
+    assert: 5m
+    delete: 1m
+    cleanup: 2m
+    exec: 10m
+  # Don't clean up after — we want the cluster left in the post-demo state.
+  skipDelete: true
+  # Tests assert against the 'irdb' / 'monitoring' namespaces; do not generate
+  # ephemeral namespaces.
+  namespace: irdb
+  forceTerminationGracePeriod: 5s

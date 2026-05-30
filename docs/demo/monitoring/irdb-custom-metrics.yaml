@@ -1,0 +1,84 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: irdb-custom-metrics
+  namespace: irdb
+  labels:
+    cnpg.io/reload: ""
+data:
+  custom-queries: |
+    irdb_articles:
+      query: "SELECT count(*) AS total, pg_database_size(current_database()) AS db_size_bytes FROM news.articles"
+      metrics:
+        - total:
+            usage: GAUGE
+            description: "Articles in news.articles"
+        - db_size_bytes:
+            usage: GAUGE
+            description: "Database size bytes"
+
+    irdb_index_stats:
+      query: |
+        SELECT i.indexname,
+               pg_relation_size(n.nspname||'.'||i.indexname) AS size_bytes,
+               s.idx_scan, s.idx_tup_read, s.idx_tup_fetch
+        FROM pg_indexes i
+        JOIN pg_namespace n ON n.nspname = i.schemaname
+        JOIN pg_stat_user_indexes s
+          ON s.schemaname = i.schemaname
+         AND s.tablename  = i.tablename
+         AND s.indexname  = i.indexname
+        WHERE i.schemaname = 'news' AND i.tablename = 'articles'
+      metrics:
+        - indexname:
+            usage: LABEL
+            description: "Index name"
+        - size_bytes:
+            usage: GAUGE
+            description: "Index size bytes"
+        - idx_scan:
+            usage: COUNTER
+            description: "Index scans"
+        - idx_tup_read:
+            usage: COUNTER
+            description: "Tuples read via index"
+        - idx_tup_fetch:
+            usage: COUNTER
+            description: "Tuples fetched from table"
+
+    irdb_query_perf:
+      query: |
+        SELECT query_type,
+               round(avg(mean_ms)::numeric, 3)    AS mean_ms,
+               sum(calls)                          AS calls,
+               round(avg(stddev_ms)::numeric, 3)  AS stddev_ms
+        FROM (
+          SELECT
+            CASE
+              WHEN query LIKE '%@@@%' AND query NOT LIKE '%<=>%' AND query NOT LIKE '%cypher%' THEN 'bm25'
+              WHEN query LIKE '%<=>%'  AND query NOT LIKE '%@@@%' AND query NOT LIKE '%cypher%' THEN 'vector'
+              WHEN query LIKE '%@@@%' AND query LIKE '%<=>%'                                    THEN 'hybrid'
+              WHEN query LIKE '%cypher%'                                                         THEN 'cypher'
+            END AS query_type,
+            mean_exec_time  AS mean_ms,
+            calls,
+            stddev_exec_time AS stddev_ms
+          FROM pg_stat_statements
+          WHERE (query LIKE '%@@@%' OR query LIKE '%<=>%' OR query LIKE '%cypher%')
+            AND query NOT LIKE '%pg_stat_statements%'
+        ) t
+        WHERE query_type IS NOT NULL
+        GROUP BY query_type
+      metrics:
+        - query_type:
+            usage: LABEL
+            description: "Retrieval mode"
+        - mean_ms:
+            usage: GAUGE
+            description: "Mean execution time ms"
+        - calls:
+            usage: COUNTER
+            description: "Total calls"
+        - stddev_ms:
+            usage: GAUGE
+            description: "Stddev execution time ms"

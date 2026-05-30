@@ -663,6 +663,58 @@ build-multiarch-no-cache: build-init-buildx ## Build multi-platform image withou
 	@echo "  - Platforms: $(PLATFORMS)"
 	@echo "  - Tags: $(IMAGE_NAME):$(IMAGE_TAG_CURRENT), $(IMAGE_NAME):latest"
 
+.PHONY: build-arm64-push
+build-arm64-push: build-init-buildx ## Build ARM64 on Mac and push with -arm64 suffix (creates manifest-ready image)
+	@echo "$(CYAN)Building ARM64 image on Mac and pushing...$(NC)"
+	@if [ "$$(uname -m)" != "arm64" ]; then \
+		echo "$(RED)✗ This target must run on ARM64 (Apple Silicon). You are on: $$(uname -m)$(NC)"; \
+		exit 1; \
+	fi
+	@DOCKER_BUILDKIT=$(DOCKER_BUILDKIT) docker buildx build \
+		--platform linux/arm64 \
+		--push \
+		--cache-from=type=local,src=$(BUILD_CACHE_DIR) \
+		--cache-to=type=local,dest=$(BUILD_CACHE_DIR),mode=max \
+		-t $(REGISTRY)/$(IMAGE_NAME):$(IMAGE_TAG_CURRENT)-arm64 \
+		-t $(REGISTRY)/$(IMAGE_NAME):latest-arm64 \
+		.
+	@echo "$(GREEN)✓ ARM64 image built and pushed:$(NC)"
+	@echo "  - $(REGISTRY)/$(IMAGE_NAME):$(IMAGE_TAG_CURRENT)-arm64"
+	@echo "  - $(REGISTRY)/$(IMAGE_NAME):latest-arm64"
+
+.PHONY: build-manifest
+build-manifest: ## Create multi-arch manifest from arm64 and amd64 images (requires both to exist in registry)
+	@echo "$(CYAN)Creating multi-arch manifest for $(IMAGE_TAG_CURRENT)...$(NC)"
+	@echo "$(YELLOW)Combining:$(NC)"
+	@echo "  - $(REGISTRY)/$(IMAGE_NAME):$(IMAGE_TAG_CURRENT)-amd64"
+	@echo "  - $(REGISTRY)/$(IMAGE_NAME):$(IMAGE_TAG_CURRENT)-arm64"
+	@docker buildx imagetools create \
+		-t $(REGISTRY)/$(IMAGE_NAME):$(IMAGE_TAG_CURRENT) \
+		$(REGISTRY)/$(IMAGE_NAME):$(IMAGE_TAG_CURRENT)-amd64 \
+		$(REGISTRY)/$(IMAGE_NAME):$(IMAGE_TAG_CURRENT)-arm64
+	@docker buildx imagetools create \
+		-t $(REGISTRY)/$(IMAGE_NAME):latest \
+		$(REGISTRY)/$(IMAGE_NAME):latest-amd64 \
+		$(REGISTRY)/$(IMAGE_NAME):latest-arm64
+	@echo "$(GREEN)✓ Multi-arch manifest created:$(NC)"
+	@echo "  - $(REGISTRY)/$(IMAGE_NAME):$(IMAGE_TAG_CURRENT) (arm64 + amd64)"
+	@echo "  - $(REGISTRY)/$(IMAGE_NAME):latest (arm64 + amd64)"
+
+.PHONY: build-amd64-push
+build-amd64-push: build-init-buildx ## Build AMD64 and push with -amd64 suffix
+	@echo "$(CYAN)Building AMD64 image and pushing...$(NC)"
+	@DOCKER_BUILDKIT=$(DOCKER_BUILDKIT) docker buildx build \
+		--platform linux/amd64 \
+		--push \
+		--cache-from=type=registry,ref=$(IMAGE_NAME):buildcache \
+		--cache-to=type=registry,ref=$(IMAGE_NAME):buildcache,mode=max \
+		-t $(REGISTRY)/$(IMAGE_NAME):$(IMAGE_TAG_CURRENT)-amd64 \
+		-t $(REGISTRY)/$(IMAGE_NAME):latest-amd64 \
+		.
+	@echo "$(GREEN)✓ AMD64 image built and pushed:$(NC)"
+	@echo "  - $(REGISTRY)/$(IMAGE_NAME):$(IMAGE_TAG_CURRENT)-amd64"
+	@echo "  - $(REGISTRY)/$(IMAGE_NAME):latest-amd64"
+
 .PHONY: compose-build
 compose-build: build ## Alias for 'build' target (BuildKit cached build)
 
@@ -755,6 +807,11 @@ build-info: ## Show Docker and BuildKit information
 	@echo "  make build-multiarch           - Build for all platforms with local cache"
 	@echo "  make build-multiarch-registry  - Build and push to registry for all platforms"
 	@echo "  make build-multiarch-no-cache  - Clean multi-platform build (pushes to registry)"
+	@echo ""
+	@echo "$(CYAN)Separate arch builds + manifest (Mac/Linux mixed setup):$(NC)"
+	@echo "  make build-arm64-push       - Build ARM64 on Mac, push with -arm64 suffix"
+	@echo "  make build-amd64-push       - Build AMD64, push with -amd64 suffix"
+	@echo "  make build-manifest         - Create multi-arch manifest from -amd64 & -arm64 images"
 
 ##@ Cleanup
 
