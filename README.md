@@ -12,7 +12,7 @@ This project demonstrates how to combine two complementary search approaches:
 
 ## Key Technologies
 
-- **PostgreSQL 17.5** - Latest stable PostgreSQL
+- **PostgreSQL 18.7** - Latest stable PostgreSQL
 - **ParadeDB pg_search 0.20.2** - BM25 full-text search with custom operators
 - **pgvector 0.8.0** - Vector similarity search with HNSW indexing
 - **Rust** - Type-safe, data-oriented API layer

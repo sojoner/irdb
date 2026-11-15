@@ -1,9 +1,9 @@
 apiVersion: v2
 name: irdb-postgres
-description: AI-enhanced PostgreSQL 17 with pgvector and ParadeDB extensions
+description: AI-enhanced PostgreSQL 18 with pgvector and ParadeDB extensions
 type: application
-version: 0.1.1
-appVersion: "0.20.4"
+version: 0.2.0
+appVersion: "0.1.0"
 keywords:
   - postgresql
   - database

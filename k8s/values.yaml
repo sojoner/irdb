@@ -4,8 +4,8 @@
 
 image:
   repository: "sojoner/database"
-  tag: "0.0.7"
-  majorVersion: 17
+  tag: "0.1.0"
+  majorVersion: 18
   pullPolicy: IfNotPresent
 
 # CloudNativePG Cluster configuration (passed to cnpg/cluster subchart as 'cluster' values)

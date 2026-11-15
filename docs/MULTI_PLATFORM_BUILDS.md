@@ -58,7 +58,7 @@ docker buildx build --load -t sojoner/database:latest .
 ```bash
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
-  -t sojoner/database:0.0.8 \
+  -t sojoner/database:0.1.0 \
   -t sojoner/database:latest \
   --push .
 ```

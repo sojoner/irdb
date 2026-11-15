@@ -1,6 +1,6 @@
 # ☸️ IRDB Helm Chart
 
-Production-ready **PostgreSQL 17.5** with **ParadeDB** and **pgvector** on Kubernetes using **CloudNativePG**.
+Production-ready **PostgreSQL 18.7** with **ParadeDB** and **pgvector** on Kubernetes using **CloudNativePG**.
 
 ## 🚀 Quick Start
 
@@ -29,7 +29,7 @@ helm install irdb-postgres . \
 
 ## 📦 What's Included
 
-- **PostgreSQL 17.5** - Latest stable release
+- **PostgreSQL 18.7** - Latest stable release
 - **ParadeDB pg_search** - BM25 full-text search
 - **pgvector** - Vector similarity search (1536 dims)
 - **CloudNativePG** - Automated HA and failover
@@ -190,7 +190,7 @@ cnpg:
 helm upgrade irdb-postgres . \
   --namespace databases \
   -f values-prod.yaml \
-  --set cnpg.cluster.imageName=sojoner/database:0.0.8
+  --set cnpg.cluster.imageName=sojoner/database:0.1.0
 ```
 
 ### Manual Backup
