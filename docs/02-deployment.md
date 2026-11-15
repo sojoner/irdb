@@ -77,7 +77,7 @@ docker-compose up -d --build
 The `docker-compose.yml` defines two services:
 
 **PostgreSQL:**
-- Image: `sojoner/database:0.1.0`
+- Image: `sojoner/database:0.1.1`
 - Port: 5432
 - Resources: 4-8 CPUs, 16-32GB RAM, 2GB shared memory
 - Volume: `./postgres-data` (persistent storage)

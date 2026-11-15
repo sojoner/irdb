@@ -11,12 +11,15 @@ END $$;
 -- Create schema for AI applications
 CREATE SCHEMA IF NOT EXISTS ai_data;
 
--- Grant permissions on the schema to postgres user (default superuser)
-GRANT ALL ON SCHEMA ai_data TO postgres;
-GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA ai_data TO postgres;
-GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA ai_data TO postgres;
-ALTER DEFAULT PRIVILEGES IN SCHEMA ai_data GRANT ALL ON TABLES TO postgres;
-ALTER DEFAULT PRIVILEGES IN SCHEMA ai_data GRANT ALL ON SEQUENCES TO postgres;
+-- Grant permissions on the schema to the bootstrap superuser (POSTGRES_USER; "postgres" by default).
+-- current_user is used instead of a hardcoded role so a custom POSTGRES_USER does not break init.
+DO $$ BEGIN
+    EXECUTE format('GRANT ALL ON SCHEMA ai_data TO %I', current_user);
+    EXECUTE format('GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA ai_data TO %I', current_user);
+    EXECUTE format('GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA ai_data TO %I', current_user);
+    EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA ai_data GRANT ALL ON TABLES TO %I', current_user);
+    EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA ai_data GRANT ALL ON SEQUENCES TO %I', current_user);
+END $$;
 
 -- Create tables for RAG applications
 CREATE TABLE ai_data.documents (

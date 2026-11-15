@@ -12,13 +12,15 @@ CREATE EXTENSION IF NOT EXISTS age;
 CREATE SCHEMA IF NOT EXISTS agens;
 \echo '✓ agens schema created'
 
--- Grant permissions on schema to postgres user (superuser)
-GRANT USAGE ON SCHEMA agens TO postgres;
-GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA agens TO postgres;
-GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA agens TO postgres;
-ALTER DEFAULT PRIVILEGES IN SCHEMA agens GRANT ALL ON TABLES TO postgres;
-ALTER DEFAULT PRIVILEGES IN SCHEMA agens GRANT ALL ON SEQUENCES TO postgres;
-\echo '✓ Permissions granted to postgres user'
+-- Grant permissions on schema to the bootstrap superuser (POSTGRES_USER; "postgres" by default)
+DO $$ BEGIN
+    EXECUTE format('GRANT USAGE ON SCHEMA agens TO %I', current_user);
+    EXECUTE format('GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA agens TO %I', current_user);
+    EXECUTE format('GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA agens TO %I', current_user);
+    EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA agens GRANT ALL ON TABLES TO %I', current_user);
+    EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA agens GRANT ALL ON SEQUENCES TO %I', current_user);
+END $$;
+\echo '✓ Permissions granted to bootstrap superuser'
 
 -- Grant permissions to app user
 GRANT USAGE ON SCHEMA agens TO app;

@@ -190,7 +190,7 @@ cnpg:
 helm upgrade irdb-postgres . \
   --namespace databases \
   -f values-prod.yaml \
-  --set cnpg.cluster.imageName=sojoner/database:0.1.0
+  --set cnpg.cluster.imageName=sojoner/database:0.1.1
 ```
 
 ### Manual Backup

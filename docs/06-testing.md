@@ -264,7 +264,7 @@ jobs:
 
     services:
       postgres:
-        image: sojoner/database:0.1.0
+        image: sojoner/database:0.1.1
         env:
           POSTGRES_PASSWORD: custom_secure_password_123
           POSTGRES_DB: database
