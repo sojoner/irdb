@@ -12,7 +12,7 @@ The architecture follows functional programming principles with pure functions, 
 
 ### Database Layer
 - **PostgreSQL 18.7** - Latest stable PostgreSQL release
-- **ParadeDB pg_search 0.20.2** - BM25 full-text search with custom operators
+- **ParadeDB pg_search 0.26.6** - BM25 full-text search with custom operators
   - Repository: https://github.com/paradedb/paradedb
   - Docs: https://docs.paradedb.com/search/overview
 - **pgvector 0.8.0** - Vector similarity search with 1536-dimension embeddings

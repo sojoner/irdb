@@ -18,6 +18,18 @@ IRDB is a study project exploring **Hybrid Search in PostgreSQL & Rust**. It com
 5. **[References & Resources](./05-references.md)** - Upstream documentation, papers, and related projects
 6. **[Testing Guide](./06-testing.md)** - Unit tests, integration tests, and code coverage
 
+## Releases & Docker Hub
+
+- **Latest release:** 0.1.1 — [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.1)
+- **All releases:** <https://github.com/sojoner/irdb/releases>
+- **Docker Hub image:** [`sojoner/database`](https://hub.docker.com/r/sojoner/database) — [available tags](https://hub.docker.com/r/sojoner/database/tags)
+
+```bash
+docker pull sojoner/database:0.1.1
+```
+
+See the [Deployment Guide](./02-deployment.md#updating-to-a-new-release) for how to upgrade an existing install.
+
 ## Quick Start
 
 ```bash
@@ -33,7 +45,7 @@ make test-all
 
 ## Key Features
 
-- PostgreSQL 17.5 with ParadeDB pg_search (v0.20.2) and pgvector (v0.8.0)
+- PostgreSQL 18.7 with ParadeDB pg_search (v0.26.6), Apache AGE (v1.8.0) and pgvector (v0.8.0)
 - Hybrid search combining lexical and semantic understanding
 - Production-ready Kubernetes deployment with CloudNativePG
 - Leptos-based web application (in progress)

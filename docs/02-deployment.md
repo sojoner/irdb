@@ -25,6 +25,29 @@ make install-kubectl
 make install-helm
 ```
 
+## Releases & Images
+
+IRDB images are published to Docker Hub at [`sojoner/database`](https://hub.docker.com/r/sojoner/database). Release history lives at <https://github.com/sojoner/irdb/releases>.
+
+| Version | Docker Hub image | Release |
+|---------|------------------|---------|
+| 0.1.1 (latest) | `sojoner/database:0.1.1` | [0.1.1](https://github.com/sojoner/irdb/releases/tag/0.1.1) |
+| 0.1.0 | `sojoner/database:0.1.0` | [commit b60627b](https://github.com/sojoner/irdb/commit/b60627b) |
+| 0.0.1 | — | [v0.0.1](https://github.com/sojoner/irdb/releases/tag/v0.0.1) |
+
+### Updating to a New Release
+
+```bash
+# Docker Compose: pull the image and recreate the containers
+docker compose pull
+docker compose up -d
+
+# Or pull a specific version directly
+docker pull sojoner/database:0.1.1
+```
+
+For Kubernetes, set the image tag in your Helm values (for example `tag: "0.1.1"` in `k8s/values.yaml`) and upgrade the release.
+
 ## Docker Compose Deployment
 
 Best for local development and testing.

@@ -13,11 +13,37 @@ This project demonstrates how to combine two complementary search approaches:
 ## Key Technologies
 
 - **PostgreSQL 18.7** - Latest stable PostgreSQL
-- **ParadeDB pg_search 0.20.2** - BM25 full-text search with custom operators
+- **ParadeDB pg_search 0.26.6** - BM25 full-text search with custom operators
+- **Apache AGE 1.8.0** - Graph queries on PostgreSQL
 - **pgvector 0.8.0** - Vector similarity search with HNSW indexing
 - **Rust** - Type-safe, data-oriented API layer
 - **Leptos 0.7+** - Reactive web framework (in progress)
 - **CloudNativePG** - Kubernetes operator for high availability
+
+## Releases & Docker Hub
+
+The database image is published to Docker Hub as `sojoner/database`. Pull the latest release with:
+
+```bash
+docker pull sojoner/database:0.1.1
+```
+
+| Version | Release | Docker Hub tag |
+|---------|---------|----------------|
+| 0.1.1 (latest) | [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.1) · [Commit](https://github.com/sojoner/irdb/commit/4f90980) | [`sojoner/database:0.1.1`](https://hub.docker.com/r/sojoner/database/tags?name=0.1.1) |
+| 0.1.0 | [Commit](https://github.com/sojoner/irdb/commit/b60627b) | [`sojoner/database:0.1.0`](https://hub.docker.com/r/sojoner/database/tags?name=0.1.0) |
+| 0.0.1 | [Release notes](https://github.com/sojoner/irdb/releases/tag/v0.0.1) | — |
+
+- All releases: <https://github.com/sojoner/irdb/releases>
+- Docker Hub repository: <https://hub.docker.com/r/sojoner/database>
+- Available tags: <https://hub.docker.com/r/sojoner/database/tags>
+
+To update an existing install, pull the new tag and recreate the container:
+
+```bash
+docker compose pull
+docker compose up -d
+```
 
 ## Documentation
 
