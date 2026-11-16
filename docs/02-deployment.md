@@ -31,7 +31,8 @@ IRDB images are published to Docker Hub at [`sojoner/database`](https://hub.dock
 
 | Version | Docker Hub image | Release |
 |---------|------------------|---------|
-| 0.1.1 (latest) | `sojoner/database:0.1.1` | [0.1.1](https://github.com/sojoner/irdb/releases/tag/0.1.1) |
+| 0.1.2 (latest) | `sojoner/database:0.1.2` | [0.1.2](https://github.com/sojoner/irdb/releases/tag/0.1.2) |
+| 0.1.1 | `sojoner/database:0.1.1` | [0.1.1](https://github.com/sojoner/irdb/releases/tag/0.1.1) |
 | 0.1.0 | `sojoner/database:0.1.0` | [commit b60627b](https://github.com/sojoner/irdb/commit/b60627b) |
 | 0.0.1 | — | [v0.0.1](https://github.com/sojoner/irdb/releases/tag/v0.0.1) |
 
@@ -43,10 +44,10 @@ docker compose pull
 docker compose up -d
 
 # Or pull a specific version directly
-docker pull sojoner/database:0.1.1
+docker pull sojoner/database:0.1.2
 ```
 
-For Kubernetes, set the image tag in your Helm values (for example `tag: "0.1.1"` in `k8s/values.yaml`) and upgrade the release.
+For Kubernetes, set the image tag in your Helm values (for example `tag: "0.1.2"` in `k8s/values.yaml`) and upgrade the release.
 
 ## Docker Compose Deployment
 
@@ -100,7 +101,7 @@ docker-compose up -d --build
 The `docker-compose.yml` defines two services:
 
 **PostgreSQL:**
-- Image: `sojoner/database:0.1.1`
+- Image: `sojoner/database:0.1.2`
 - Port: 5432
 - Resources: 4-8 CPUs, 16-32GB RAM, 2GB shared memory
 - Volume: `./postgres-data` (persistent storage)

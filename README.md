@@ -25,12 +25,13 @@ This project demonstrates how to combine two complementary search approaches:
 The database image is published to Docker Hub as `sojoner/database`. Pull the latest release with:
 
 ```bash
-docker pull sojoner/database:0.1.1
+docker pull sojoner/database:0.1.2
 ```
 
 | Version | Release | Docker Hub tag |
 |---------|---------|----------------|
-| 0.1.1 (latest) | [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.1) · [Commit](https://github.com/sojoner/irdb/commit/4f90980) | [`sojoner/database:0.1.1`](https://hub.docker.com/r/sojoner/database/tags?name=0.1.1) |
+| 0.1.2 (latest) | [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.2) | [`sojoner/database:0.1.2`](https://hub.docker.com/r/sojoner/database/tags?name=0.1.2) |
+| 0.1.1 | [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.1) · [Commit](https://github.com/sojoner/irdb/commit/4f90980) | [`sojoner/database:0.1.1`](https://hub.docker.com/r/sojoner/database/tags?name=0.1.1) |
 | 0.1.0 | [Commit](https://github.com/sojoner/irdb/commit/b60627b) | [`sojoner/database:0.1.0`](https://hub.docker.com/r/sojoner/database/tags?name=0.1.0) |
 | 0.0.1 | [Release notes](https://github.com/sojoner/irdb/releases/tag/v0.0.1) | — |
 

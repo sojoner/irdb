@@ -20,12 +20,12 @@ IRDB is a study project exploring **Hybrid Search in PostgreSQL & Rust**. It com
 
 ## Releases & Docker Hub
 
-- **Latest release:** 0.1.1 — [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.1)
+- **Latest release:** 0.1.2 — [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.2)
 - **All releases:** <https://github.com/sojoner/irdb/releases>
 - **Docker Hub image:** [`sojoner/database`](https://hub.docker.com/r/sojoner/database) — [available tags](https://hub.docker.com/r/sojoner/database/tags)
 
 ```bash
-docker pull sojoner/database:0.1.1
+docker pull sojoner/database:0.1.2
 ```
 
 See the [Deployment Guide](./02-deployment.md#updating-to-a-new-release) for how to upgrade an existing install.
