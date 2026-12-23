@@ -11,8 +11,8 @@ nodePort:
 image:
   registry: docker.io
   repository: sojoner/database
-  tag: 0.1.3
-  majorVersion: 17
+  tag: 1.0.0-amd64  # or 1.0.0-arm64
+  majorVersion: 19
 
 cnpg:
   # Override Postgres version for CNPG chart logic

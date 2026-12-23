@@ -31,7 +31,8 @@ IRDB images are published to Docker Hub at [`sojoner/database`](https://hub.dock
 
 | Version | Docker Hub image | Release |
 |---------|------------------|---------|
-| 0.1.3 (latest) | `sojoner/database:0.1.3` | [0.1.3](https://github.com/sojoner/irdb/releases/tag/0.1.3) |
+| 1.0.0 (PostgreSQL 19) | `sojoner/database:1.0.0-amd64`, `sojoner/database:1.0.0-arm64` | [1.0.0](https://github.com/sojoner/irdb/releases/tag/1.0.0) |
+| 0.1.3 | `sojoner/database:0.1.3` | [0.1.3](https://github.com/sojoner/irdb/releases/tag/0.1.3) |
 | 0.1.2 | `sojoner/database:0.1.2` | [0.1.2](https://github.com/sojoner/irdb/releases/tag/0.1.2) |
 | 0.1.1 | `sojoner/database:0.1.1` | [0.1.1](https://github.com/sojoner/irdb/releases/tag/0.1.1) |
 | 0.1.0 | `sojoner/database:0.1.0` | [commit b60627b](https://github.com/sojoner/irdb/commit/b60627b) |
@@ -45,10 +46,10 @@ docker compose pull
 docker compose up -d
 
 # Or pull a specific version directly
-docker pull sojoner/database:0.1.3
+docker pull sojoner/database:1.0.0-amd64   # or 1.0.0-arm64
 ```
 
-For Kubernetes, set the image tag in your Helm values (for example `tag: "0.1.3"` in `k8s/values.yaml`) and upgrade the release.
+For Kubernetes, set the image tag in your Helm values (for example `tag: "1.0.0-amd64"` in `k8s/values.yaml`) and upgrade the release.
 
 An existing database keeps its old extension versions until you update them, in every database that uses them:
 
@@ -57,6 +58,31 @@ ALTER EXTENSION vector UPDATE;
 ALTER EXTENSION pg_search UPDATE;
 ALTER EXTENSION age UPDATE;
 ```
+
+### Upgrading from 0.1.x (PostgreSQL 18 to 19)
+
+PostgreSQL 19 cannot read a PostgreSQL 18 data directory. The 1.0.0 image refuses to start on an old volume, so dump the data with the old image and restore it into a new volume. The old volume is not modified.
+
+```bash
+# 1. With 0.1.x still running: dump roles and each database you use
+docker exec database pg_dumpall -U postgres --globals-only > globals.sql
+docker exec database pg_dump -U postgres -d database -Fc > database.dump
+
+# On arm64, first: export ARCH=arm64
+# 2. Start 1.0.0 on a new, empty volume (docker-compose.yml uses `pgdata19`)
+docker compose down
+docker compose pull postgres
+docker compose up -d postgres
+until docker exec database pg_isready -h 127.0.0.1 -U postgres; do sleep 2; done
+
+# 3. Restore. "role already exists" errors from globals.sql are expected.
+docker exec -i database psql -U postgres -d postgres < globals.sql
+docker exec database dropdb -U postgres --force database
+docker exec database createdb -U postgres -T template0 database
+docker exec -i database pg_restore --exit-on-error -U postgres -d database < database.dump
+```
+
+`createdb -T template0` gives an empty target, so the image's sample objects do not collide with the dump. This path is tested with pgvector, BM25 and Apache AGE data. `pg_upgrade`, including the CloudNativePG in-place major upgrade, is not tested.
 
 ## Docker Compose Deployment
 
@@ -110,7 +136,7 @@ docker-compose up -d --build
 The `docker-compose.yml` defines two services:
 
 **PostgreSQL:**
-- Image: `sojoner/database:0.1.3`
+- Image: `sojoner/database:1.0.0-amd64` (or `-arm64`)
 - Port: 5432
 - Resources: 4-8 CPUs, 16-32GB RAM, 2GB shared memory
 - Volume: `./postgres-data` (persistent storage)

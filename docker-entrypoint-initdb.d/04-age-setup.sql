@@ -30,9 +30,9 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA agens GRANT SELECT, INSERT, UPDATE, DELETE ON
 ALTER DEFAULT PRIVILEGES IN SCHEMA agens GRANT ALL ON SEQUENCES TO app;
 \echo '✓ Permissions granted to app user'
 
--- Note: Graph creation skipped on PG18 due to operator class compatibility issue
+-- Note: no graph is created at initialization
 -- Graphs can be created on-demand with: SELECT * FROM ag_catalog.create_graph('graph_name');
-\echo '⚠ Graph creation skipped (PG18 compatibility - create graphs on-demand as needed)'
+\echo '⚠ Graph creation skipped (create graphs on demand)'
 
 \echo ''
 \echo '✓ Apache AGE setup complete!'

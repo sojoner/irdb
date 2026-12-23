@@ -20,15 +20,17 @@ IRDB is a study project exploring **Hybrid Search in PostgreSQL & Rust**. It com
 
 ## Releases & Docker Hub
 
-- **Latest release:** 0.1.3 — [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.3)
+- **Latest release:** 1.0.0 (PostgreSQL 19) — [Release notes](https://github.com/sojoner/irdb/releases/tag/1.0.0)
 - **All releases:** <https://github.com/sojoner/irdb/releases>
 - **Docker Hub image:** [`sojoner/database`](https://hub.docker.com/r/sojoner/database) — [available tags](https://hub.docker.com/r/sojoner/database/tags)
 
 ```bash
-docker pull sojoner/database:0.1.3
+docker pull sojoner/database:1.0.0-amd64   # or 1.0.0-arm64
 ```
 
-See the [Deployment Guide](./02-deployment.md#updating-to-a-new-release) for how to upgrade an existing install.
+Use the tag for your architecture: `1.0.0-amd64` or `1.0.0-arm64`. There is no plain `1.0.0` tag, and `latest` still points to 0.1.3 (PostgreSQL 18).
+
+See the [Deployment Guide](./02-deployment.md#upgrading-from-01x-postgresql-18-to-19) for how to upgrade an existing install.
 
 ## Quick Start
 
@@ -45,7 +47,7 @@ make test-all
 
 ## Key Features
 
-- PostgreSQL 18.7 with ParadeDB pg_search (v0.28.3), Apache AGE (v1.8.0) and pgvector (v1.0.0)
+- PostgreSQL 19.0 with ParadeDB pg_search (v0.28.3), Apache AGE (v1.8.0) and pgvector (v1.0.0)
 - Hybrid search combining lexical and semantic understanding
 - Production-ready Kubernetes deployment with CloudNativePG
 - Leptos-based web application (in progress)

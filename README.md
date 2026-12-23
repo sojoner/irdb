@@ -12,7 +12,7 @@ This project demonstrates how to combine two complementary search approaches:
 
 ## Key Technologies
 
-- **PostgreSQL 18.7** - Latest stable PostgreSQL
+- **PostgreSQL 19.0** - Latest stable PostgreSQL
 - **ParadeDB pg_search 0.28.3** - BM25 full-text search with custom operators
 - **Apache AGE 1.8.0** - Graph queries on PostgreSQL
 - **pgvector 1.0.0** - Vector similarity search with HNSW indexing
@@ -25,12 +25,15 @@ This project demonstrates how to combine two complementary search approaches:
 The database image is published to Docker Hub as `sojoner/database`. Pull the latest release with:
 
 ```bash
-docker pull sojoner/database:0.1.3
+docker pull sojoner/database:1.0.0-amd64   # or 1.0.0-arm64
 ```
+
+Use the tag for your architecture: `1.0.0-amd64` or `1.0.0-arm64`. There is no plain `1.0.0` tag, and `latest` still points to 0.1.3 (PostgreSQL 18).
 
 | Version | Release | Docker Hub tag |
 |---------|---------|----------------|
-| 0.1.3 (latest) | [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.3) | [`sojoner/database:0.1.3`](https://hub.docker.com/r/sojoner/database/tags?name=0.1.3) |
+| 1.0.0 (PostgreSQL 19) | [Release notes](https://github.com/sojoner/irdb/releases/tag/1.0.0) | [`1.0.0-amd64`, `1.0.0-arm64`](https://hub.docker.com/r/sojoner/database/tags?name=1.0.0) |
+| 0.1.3 | [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.3) | [`sojoner/database:0.1.3`](https://hub.docker.com/r/sojoner/database/tags?name=0.1.3) |
 | 0.1.2 | [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.2) | [`sojoner/database:0.1.2`](https://hub.docker.com/r/sojoner/database/tags?name=0.1.2) |
 | 0.1.1 | [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.1) · [Commit](https://github.com/sojoner/irdb/commit/4f90980) | [`sojoner/database:0.1.1`](https://hub.docker.com/r/sojoner/database/tags?name=0.1.1) |
 | 0.1.0 | [Commit](https://github.com/sojoner/irdb/commit/b60627b) | [`sojoner/database:0.1.0`](https://hub.docker.com/r/sojoner/database/tags?name=0.1.0) |
@@ -40,7 +43,9 @@ docker pull sojoner/database:0.1.3
 - Docker Hub repository: <https://hub.docker.com/r/sojoner/database>
 - Available tags: <https://hub.docker.com/r/sojoner/database/tags>
 
-To update an existing install, pull the new tag and recreate the container:
+**1.0.0 moves from PostgreSQL 18 to 19.** Existing data must be dumped and restored: see [Upgrading from 0.1.x](docs/02-deployment.md#upgrading-from-01x-postgresql-18-to-19).
+
+To update within the same PostgreSQL major version, pull the new tag and recreate the container:
 
 ```bash
 docker compose pull

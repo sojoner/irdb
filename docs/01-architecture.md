@@ -2,7 +2,7 @@
 
 ## Overview
 
-IRDB is built on PostgreSQL 18.7 with two powerful extensions for information retrieval:
+IRDB is built on PostgreSQL 19.0 with two powerful extensions for information retrieval:
 - **ParadeDB pg_search** - BM25 ranking for full-text search
 - **pgvector** - Vector similarity search with HNSW indexing
 
@@ -11,7 +11,7 @@ The architecture follows functional programming principles with pure functions, 
 ## Technology Stack
 
 ### Database Layer
-- **PostgreSQL 18.7** - Latest stable PostgreSQL release
+- **PostgreSQL 19.0** - Latest stable PostgreSQL release
 - **ParadeDB pg_search 0.28.3** - BM25 full-text search with custom operators
   - Repository: https://github.com/paradedb/paradedb
   - Docs: https://docs.paradedb.com/search/overview

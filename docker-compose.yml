@@ -26,7 +26,7 @@ services:
     depends_on:
       - postgres
   postgres:
-    image: docker.io/sojoner/database:latest
+    image: docker.io/sojoner/database:1.0.0-${ARCH:-amd64}
     build:
       context: .
       # For multi-platform builds, specify target platforms
@@ -41,7 +41,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata19:/var/lib/postgresql
 
     networks:
       - database-network
@@ -57,7 +57,7 @@ services:
     shm_size: 2g
 
 volumes:
-  pgdata:
+  pgdata19:
   pgadmin_data:
 
 networks:
