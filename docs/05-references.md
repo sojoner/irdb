@@ -15,7 +15,7 @@ This document contains all upstream documentation, research papers, Git reposito
 - **Website**: https://www.paradedb.com/
 - **Documentation**: https://docs.paradedb.com/search/overview
 - **GitHub**: https://github.com/paradedb/paradedb
-- **Version Used**: 0.28.3
+- **Version Used**: 0.28.4
 - **Key Features**:
   - BM25 ranking algorithm
   - Custom search operators (`|||`, `&&&`)

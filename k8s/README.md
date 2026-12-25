@@ -32,6 +32,7 @@ helm install irdb-postgres . \
 - **PostgreSQL 19.0** - Latest stable release
 - **ParadeDB pg_search** - BM25 full-text search
 - **pgvector** - Vector similarity search (1536 dims)
+- **pg_major_clust** - Clustering of query results by embedding (alpha)
 - **CloudNativePG** - Automated HA and failover
 - **Continuous Backup** - PITR to S3-compatible storage
 
@@ -190,7 +191,7 @@ cnpg:
 helm upgrade irdb-postgres . \
   --namespace databases \
   -f values-prod.yaml \
-  --set cnpg.cluster.imageName=sojoner/database:1.0.0-amd64
+  --set cnpg.cluster.imageName=sojoner/database:1.1.0-amd64
 ```
 
 ### Manual Backup

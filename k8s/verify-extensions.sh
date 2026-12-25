@@ -33,7 +33,7 @@ kubectl --context ${KUBE_CONTEXT} exec -n ${NAMESPACE} ${PRIMARY_POD} -- psql -U
 \echo '=== Installed Extensions ==='
 SELECT extname, extversion
 FROM pg_extension
-WHERE extname IN ('vector', 'pg_search', 'pg_stat_statements', 'pg_trgm', 'btree_gin')
+WHERE extname IN ('vector', 'pg_search', 'pg_stat_statements', 'pg_trgm', 'btree_gin', 'pg_major_clust')
 ORDER BY extname;
 
 \echo ''

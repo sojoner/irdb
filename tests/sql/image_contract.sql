@@ -1,12 +1,13 @@
 -- What every released sojoner/database image must do, on amd64 and on arm64.
 -- Run with: make -f .claude/skills/upgrade-image/upgrade.mk test
--- Expected versions (:pg, :vector, :search, :age) come from the Dockerfile ARGs, :machine from the platform.
+-- Expected versions (:pg, :vector, :search, :age, :clust) come from the Dockerfile ARGs, :machine from the platform.
 
 -- ---- Versions and platform ----
 SELECT pg_temp.expect('PostgreSQL version', $$SELECT split_part(current_setting('server_version'), ' ', 1)$$, :'pg');
 SELECT pg_temp.expect('pgvector version (pinned as PGVECTOR_VERSION)', $$SELECT extversion FROM pg_extension WHERE extname = 'vector'$$, :'vector');
 SELECT pg_temp.expect('pg_search version', $$SELECT extversion FROM pg_extension WHERE extname = 'pg_search'$$, :'search');
 SELECT pg_temp.expect('AGE version', $$SELECT extversion FROM pg_extension WHERE extname = 'age'$$, :'age');
+SELECT pg_temp.expect('pg_major_clust version', $$SELECT extversion FROM pg_extension WHERE extname = 'pg_major_clust'$$, :'clust');
 SELECT pg_temp.expect('server is built for ' || :'machine', format('SELECT version() ~ %L', :'machine'), 'true');
 
 -- ---- Shipped configuration ----
@@ -74,6 +75,28 @@ SELECT pg_temp.expect('hybrid: hybrid_search finds a document by its own embeddi
     $$SELECT h.id FROM ai_data.documents d, ai_data.hybrid_search('zzz', d.embedding, 0.99, 5) h WHERE d.id = 1 ORDER BY h.vector_similarity DESC LIMIT 1$$, '1');
 SELECT pg_temp.expect('hybrid: hybrid_search filters distance outside the index scan',
     $$SELECT prosrc ~ 'nearest AS MATERIALIZED' FROM pg_proc WHERE oid = 'ai_data.hybrid_search'::regproc$$, 'true');
+
+-- ---- pg_major_clust ----
+SELECT pg_temp.expect('majorclust: groups similar rows', $$
+    SELECT string_agg((m).cluster_id::text, ',' ORDER BY id) FROM (
+        SELECT id, majorclust(e) OVER (ORDER BY id) AS m
+        FROM (VALUES (1, '[1,0,0]'::vector), (2, '[0.9,0.1,0]'), (3, '[0,0,1]'), (4, '[0,0.1,0.9]')) t(id, e)) c$$, '1,1,2,2');
+SELECT pg_temp.expect('majorclust: clusters the rows of a bm25 search', $$
+    SELECT count((m).cluster_id) FROM (
+        SELECT majorclust(embedding) OVER (ORDER BY id) AS m
+        FROM (SELECT id, embedding FROM contract_docs WHERE body ||| 'postgres keyboard') hits) c$$, '4');
+
+-- From 1000 rows on, majorclust uses threads inside the backend.
+CREATE TABLE contract_many AS
+    SELECT i AS id, ARRAY[cos(i % 7), sin(i % 7), (i % 13) * 0.01]::vector AS embedding FROM generate_series(1, 1500) i;
+CREATE FUNCTION pg_temp.clusters(p_threads text) RETURNS text LANGUAGE plpgsql AS $fn$
+BEGIN
+    PERFORM set_config('majorclust.threads', p_threads, true);
+    RETURN (SELECT md5(string_agg(m::text, ';' ORDER BY id))
+            FROM (SELECT id, majorclust(embedding) OVER (ORDER BY id) AS m FROM contract_many) c);
+END $fn$;
+SELECT pg_temp.expect('majorclust: the result does not depend on the threads',
+    $$SELECT pg_temp.clusters('1') = pg_temp.clusters('4')$$, 'true');
 
 -- ---- Apache AGE ----
 SELECT pg_temp.expect('age: library loads', $$LOAD 'age'$$);

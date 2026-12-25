@@ -49,6 +49,7 @@ Available services:
 Installed extensions (in custom image):
 - pgvector (vector similarity search)
 - pg_search (ParadeDB full-text search)
+- pg_major_clust (clustering of query results by embedding)
 - pg_stat_statements (query performance)
 
 For more information, visit: https://cloudnative-pg.io

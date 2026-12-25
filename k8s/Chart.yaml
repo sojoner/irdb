@@ -3,7 +3,7 @@ name: irdb-postgres
 description: AI-enhanced PostgreSQL 19 with pgvector and ParadeDB extensions
 type: application
 version: 0.2.0
-appVersion: "1.0.0"
+appVersion: "1.1.0"
 keywords:
   - postgresql
   - database

@@ -31,12 +31,15 @@ IRDB images are published to Docker Hub at [`sojoner/database`](https://hub.dock
 
 | Version | Docker Hub image | Release |
 |---------|------------------|---------|
+| 1.1.0 (adds pg_major_clust, pg_search 0.28.4) | `sojoner/database:1.1.0-amd64` | [1.1.0](https://github.com/sojoner/irdb/releases/tag/1.1.0) |
 | 1.0.0 (PostgreSQL 19) | `sojoner/database:1.0.0-amd64`, `sojoner/database:1.0.0-arm64` | [1.0.0](https://github.com/sojoner/irdb/releases/tag/1.0.0) |
 | 0.1.3 | `sojoner/database:0.1.3` | [0.1.3](https://github.com/sojoner/irdb/releases/tag/0.1.3) |
 | 0.1.2 | `sojoner/database:0.1.2` | [0.1.2](https://github.com/sojoner/irdb/releases/tag/0.1.2) |
 | 0.1.1 | `sojoner/database:0.1.1` | [0.1.1](https://github.com/sojoner/irdb/releases/tag/0.1.1) |
 | 0.1.0 | `sojoner/database:0.1.0` | [commit b60627b](https://github.com/sojoner/irdb/commit/b60627b) |
 | 0.0.1 | — | [v0.0.1](https://github.com/sojoner/irdb/releases/tag/v0.0.1) |
+
+1.1.0 is released for amd64 only. On arm64, use `1.0.0-arm64`, which does not have pg_major_clust.
 
 ### Updating to a New Release
 
@@ -46,10 +49,10 @@ docker compose pull
 docker compose up -d
 
 # Or pull a specific version directly
-docker pull sojoner/database:1.0.0-amd64   # or 1.0.0-arm64
+docker pull sojoner/database:1.1.0-amd64
 ```
 
-For Kubernetes, set the image tag in your Helm values (for example `tag: "1.0.0-amd64"` in `k8s/values.yaml`) and upgrade the release.
+For Kubernetes, set the image tag in your Helm values (for example `tag: "1.1.0-amd64"` in `k8s/values.yaml`) and upgrade the release.
 
 An existing database keeps its old extension versions until you update them, in every database that uses them:
 
@@ -59,17 +62,27 @@ ALTER EXTENSION pg_search UPDATE;
 ALTER EXTENSION age UPDATE;
 ```
 
+### Adding pg_major_clust to an existing database
+
+The init scripts run only on an empty volume. After an upgrade from 1.0.0, or a restore from an older release, create the extension yourself, as a superuser, in every database that needs it:
+
+```sql
+CREATE EXTENSION pg_major_clust;
+```
+
+pg_major_clust is an alpha version and has no upgrade scripts. If a later image contains a newer version, drop the extension and create it again (`DROP EXTENSION pg_major_clust; CREATE EXTENSION pg_major_clust;`). It stores no data, but views and functions that call `majorclust()` must be dropped first and created again.
+
 ### Upgrading from 0.1.x (PostgreSQL 18 to 19)
 
-PostgreSQL 19 cannot read a PostgreSQL 18 data directory. The 1.0.0 image refuses to start on an old volume, so dump the data with the old image and restore it into a new volume. The old volume is not modified.
+PostgreSQL 19 cannot read a PostgreSQL 18 data directory. Images from 1.0.0 on refuse to start on an old volume, so dump the data with the old image and restore it into a new volume. The old volume is not modified.
 
 ```bash
 # 1. With 0.1.x still running: dump roles and each database you use
 docker exec database pg_dumpall -U postgres --globals-only > globals.sql
 docker exec database pg_dump -U postgres -d database -Fc > database.dump
 
-# On arm64, first: export ARCH=arm64
-# 2. Start 1.0.0 on a new, empty volume (docker-compose.yml uses `pgdata19`)
+# On arm64, first: set the image tag in docker-compose.yml to 1.0.0-arm64
+# 2. Start the new image on a new, empty volume (docker-compose.yml uses `pgdata19`)
 docker compose down
 docker compose pull postgres
 docker compose up -d postgres
@@ -136,7 +149,7 @@ docker-compose up -d --build
 The `docker-compose.yml` defines two services:
 
 **PostgreSQL:**
-- Image: `sojoner/database:1.0.0-amd64` (or `-arm64`)
+- Image: `sojoner/database:1.1.0-amd64`
 - Port: 5432
 - Resources: 4-8 CPUs, 16-32GB RAM, 2GB shared memory
 - Volume: `./postgres-data` (persistent storage)

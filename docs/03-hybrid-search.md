@@ -329,6 +329,26 @@ CALL paradedb.create_bm25(
 
 ParadeDB documentation: https://docs.paradedb.com/search/bm25
 
+## Clustering Search Results
+
+`majorclust()` from [pg_major_clust](https://github.com/sojoner/pg-major-clust) (alpha) groups the rows of a query by their embeddings. You do not choose the number of clusters.
+
+```sql
+WITH hits AS (
+    SELECT id, name, description_embedding
+    FROM products.items
+    ORDER BY description_embedding <=> $1
+    LIMIT 200  -- keep LIMIT below majorclust(), which clusters every row it gets
+), c AS (
+    SELECT name, majorclust(description_embedding) OVER (ORDER BY id) AS m FROM hits
+)
+SELECT (m).cluster_id, (m).cluster_size, name
+FROM c
+ORDER BY (m).cluster_id, (m).attraction DESC;
+```
+
+The first rows of each cluster are its most typical ones. The run time grows with the square of the number of rows, and `majorclust.max_rows` (default 10000) limits it. The best threshold depends on the embedding model, so check it with your own data. If a search result splits into many small clusters, first try a lower one: `majorclust(description_embedding, 0.10)`.
+
 ## Learnings and Insights
 
 ### 1. FULL OUTER JOIN is Critical

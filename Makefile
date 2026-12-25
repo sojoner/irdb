@@ -6,7 +6,7 @@ CLUSTER_NAME ?= irdb-cluster
 NAMESPACE ?= irdb
 OPERATOR_NAMESPACE ?= cnpg-system
 IMAGE_NAME ?= sojoner/database
-IMAGE_TAG_CURRENT ?= 1.0.0
+IMAGE_TAG_CURRENT ?= 1.1.0
 IMAGE_TAG_PG_VERSION ?= 19
 DB_PASSWORD ?= custom_secure_password_123
 DB_USER ?= postgres
@@ -712,7 +712,7 @@ compose-logs: ## View Docker Compose logs
 compose-restart: compose-down compose-up ## Restart Docker Compose services
 
 .PHONY: test-extensions
-test-extensions: ## Test extensions (pgvector, pg_search, age) in Docker
+test-extensions: ## Test extensions (pgvector, pg_search, age, pg_major_clust) in Docker
 	@./scripts/test-extensions-docker.sh $(IMAGE_NAME):$(IMAGE_TAG_CURRENT)
 
 ##@ Docker Build Performance

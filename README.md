@@ -13,9 +13,10 @@ This project demonstrates how to combine two complementary search approaches:
 ## Key Technologies
 
 - **PostgreSQL 19.0** - Latest stable PostgreSQL
-- **ParadeDB pg_search 0.28.3** - BM25 full-text search with custom operators
+- **ParadeDB pg_search 0.28.4** - BM25 full-text search with custom operators
 - **Apache AGE 1.8.0** - Graph queries on PostgreSQL
 - **pgvector 1.0.0** - Vector similarity search with HNSW indexing
+- **pg_major_clust 0.0.4 (alpha)** - Clusters the rows of a query by their embeddings
 - **Rust** - Type-safe, data-oriented API layer
 - **Leptos 0.7+** - Reactive web framework (in progress)
 - **CloudNativePG** - Kubernetes operator for high availability
@@ -25,13 +26,14 @@ This project demonstrates how to combine two complementary search approaches:
 The database image is published to Docker Hub as `sojoner/database`. Pull the latest release with:
 
 ```bash
-docker pull sojoner/database:1.0.0-amd64   # or 1.0.0-arm64
+docker pull sojoner/database:1.1.0-amd64
 ```
 
-Use the tag for your architecture: `1.0.0-amd64` or `1.0.0-arm64`. There is no plain `1.0.0` tag, and `latest` still points to 0.1.3 (PostgreSQL 18).
+1.1.0 is released for amd64 only. On arm64, use `1.0.0-arm64`, which does not have pg_major_clust. There is no plain `1.1.0` tag, and `latest` still points to 0.1.3 (PostgreSQL 18).
 
 | Version | Release | Docker Hub tag |
 |---------|---------|----------------|
+| 1.1.0 (adds pg_major_clust, pg_search 0.28.4) | [Release notes](https://github.com/sojoner/irdb/releases/tag/1.1.0) | [`1.1.0-amd64`](https://hub.docker.com/r/sojoner/database/tags?name=1.1.0) |
 | 1.0.0 (PostgreSQL 19) | [Release notes](https://github.com/sojoner/irdb/releases/tag/1.0.0) | [`1.0.0-amd64`, `1.0.0-arm64`](https://hub.docker.com/r/sojoner/database/tags?name=1.0.0) |
 | 0.1.3 | [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.3) | [`sojoner/database:0.1.3`](https://hub.docker.com/r/sojoner/database/tags?name=0.1.3) |
 | 0.1.2 | [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.2) | [`sojoner/database:0.1.2`](https://hub.docker.com/r/sojoner/database/tags?name=0.1.2) |
@@ -42,6 +44,8 @@ Use the tag for your architecture: `1.0.0-amd64` or `1.0.0-arm64`. There is no p
 - All releases: <https://github.com/sojoner/irdb/releases>
 - Docker Hub repository: <https://hub.docker.com/r/sojoner/database>
 - Available tags: <https://hub.docker.com/r/sojoner/database/tags>
+
+**1.1.0 adds pg_major_clust.** An existing 1.0.0 database keeps working, but does not get the extension by itself, and keeps pg_search 0.28.3 until you run `ALTER EXTENSION pg_search UPDATE`: see [Adding pg_major_clust](docs/02-deployment.md#adding-pg_major_clust-to-an-existing-database).
 
 **1.0.0 moves from PostgreSQL 18 to 19.** Existing data must be dumped and restored: see [Upgrading from 0.1.x](docs/02-deployment.md#upgrading-from-01x-postgresql-18-to-19).
 

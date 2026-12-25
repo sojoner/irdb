@@ -11,7 +11,7 @@ nodePort:
 image:
   registry: docker.io
   repository: sojoner/database
-  tag: 1.0.0-amd64  # or 1.0.0-arm64
+  tag: 1.1.0-amd64  # amd64 only; on arm64 use 1.0.0-arm64 and remove pg_major_clust below
   majorVersion: 19
 
 cnpg:
@@ -70,6 +70,7 @@ cnpg:
         - CREATE EXTENSION IF NOT EXISTS pg_trgm;
         - CREATE EXTENSION IF NOT EXISTS btree_gin;
         - CREATE EXTENSION IF NOT EXISTS pg_search;
+        - CREATE EXTENSION IF NOT EXISTS pg_major_clust;
 
 catalog:
   enabled: true

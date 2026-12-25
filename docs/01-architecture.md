@@ -12,12 +12,14 @@ The architecture follows functional programming principles with pure functions, 
 
 ### Database Layer
 - **PostgreSQL 19.0** - Latest stable PostgreSQL release
-- **ParadeDB pg_search 0.28.3** - BM25 full-text search with custom operators
+- **ParadeDB pg_search 0.28.4** - BM25 full-text search with custom operators
   - Repository: https://github.com/paradedb/paradedb
   - Docs: https://docs.paradedb.com/search/overview
 - **pgvector 1.0.0** - Vector similarity search with 1536-dimension embeddings
   - Repository: https://github.com/pgvector/pgvector
   - Docs: https://github.com/pgvector/pgvector#readme
+- **pg_major_clust 0.0.4 (alpha)** - Window function `majorclust()` that clusters query results by their embeddings
+  - Repository: https://github.com/sojoner/pg-major-clust
 
 ### Application Layer
 - **Rust** - Systems programming language with memory safety

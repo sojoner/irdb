@@ -1,4 +1,4 @@
--- Test all extensions: pgvector, pg_search (ParadeDB), and Apache AGE
+-- Test all extensions: pgvector, pg_search (ParadeDB), Apache AGE, and pg_major_clust
 
 \echo '=== Testing PostgreSQL Extensions ==='
 \echo ''
@@ -37,9 +37,29 @@ $$;
 \echo '✓ Apache AGE loaded'
 \echo ''
 
+-- 4. Test pg_major_clust (clustering of query results)
+\echo '4. Testing pg_major_clust...'
+CREATE EXTENSION IF NOT EXISTS pg_major_clust;
+SELECT extname, extversion FROM pg_extension WHERE extname = 'pg_major_clust';
+DO $$
+DECLARE
+  v_clusters int[];
+BEGIN
+  SELECT array_agg((m).cluster_id ORDER BY id) INTO v_clusters FROM (
+    SELECT id, majorclust(e) OVER (ORDER BY id) AS m
+    FROM (VALUES (1, '[1,0,0]'::vector), (2, '[0.9,0.1,0]'), (3, '[0,0,1]'), (4, '[0,0.1,0.9]')) t(id, e)
+  ) c;
+  IF v_clusters IS DISTINCT FROM ARRAY[1, 1, 2, 2] THEN
+    RAISE EXCEPTION 'majorclust returned clusters %, expected {1,1,2,2}', v_clusters;
+  END IF;
+END
+$$;
+\echo '✓ pg_major_clust works'
+\echo ''
+
 -- Summary
 \echo '=== All Extensions Validated ==='
 SELECT extname, extversion
 FROM pg_extension
-WHERE extname IN ('vector', 'pg_search', 'age')
+WHERE extname IN ('vector', 'pg_search', 'age', 'pg_major_clust')
 ORDER BY extname;

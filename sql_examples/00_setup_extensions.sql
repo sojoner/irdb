@@ -28,6 +28,9 @@ CREATE EXTENSION IF NOT EXISTS btree_gin;
 CREATE EXTENSION IF NOT EXISTS pg_search;
 \echo '✓ pg_search extension created (or already exists)'
 
+CREATE EXTENSION IF NOT EXISTS pg_major_clust;
+\echo '✓ pg_major_clust extension created (or already exists)'
+
 -- Create schema for AI applications
 CREATE SCHEMA IF NOT EXISTS ai_data;
 \echo '✓ ai_data schema created'
@@ -157,4 +160,4 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA ai_data GRANT EXECUTE ON FUNCTIONS TO app;
 \echo '✓ Setup complete! All extensions, schema, tables, and functions are ready.'
 \echo ''
 \echo 'Extension status:'
-SELECT extname FROM pg_extension WHERE extname IN ('vector', 'pg_search', 'pg_trgm', 'pg_stat_statements', 'btree_gin') ORDER BY extname;
+SELECT extname FROM pg_extension WHERE extname IN ('vector', 'pg_search', 'pg_trgm', 'pg_stat_statements', 'btree_gin', 'pg_major_clust') ORDER BY extname;
