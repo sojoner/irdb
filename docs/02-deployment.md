@@ -39,7 +39,7 @@ IRDB images are published to Docker Hub at [`sojoner/database`](https://hub.dock
 | 0.1.0 | `sojoner/database:0.1.0` | [commit b60627b](https://github.com/sojoner/irdb/commit/b60627b) |
 | 0.0.1 | — | [v0.0.1](https://github.com/sojoner/irdb/releases/tag/v0.0.1) |
 
-Images are tagged per architecture: on arm64, use `1.1.0-arm64` instead.
+Images are tagged per architecture: on arm64, use `1.1.0-arm64` instead. `make compose-up` picks the image for your OS: arm64 on macOS, amd64 on Linux. If you run `docker compose` directly on a Mac, run `export IRDB_ARCH=arm64` first.
 
 ### Updating to a New Release
 
@@ -81,7 +81,7 @@ PostgreSQL 19 cannot read a PostgreSQL 18 data directory. Images from 1.0.0 on r
 docker exec database pg_dumpall -U postgres --globals-only > globals.sql
 docker exec database pg_dump -U postgres -d database -Fc > database.dump
 
-# On arm64, first: set the image tag in docker-compose.yml to 1.1.0-arm64
+# On a Mac, first: export IRDB_ARCH=arm64
 # 2. Start the new image on a new, empty volume (docker-compose.yml uses `pgdata19`)
 docker compose down
 docker compose pull postgres
@@ -149,7 +149,7 @@ docker-compose up -d --build
 The `docker-compose.yml` defines two services:
 
 **PostgreSQL:**
-- Image: `sojoner/database:1.1.0-amd64`
+- Image: `sojoner/database:1.1.0-arm64` on macOS, `sojoner/database:1.1.0-amd64` on Linux (set by `IRDB_ARCH`)
 - Port: 5432
 - Resources: 4-8 CPUs, 16-32GB RAM, 2GB shared memory
 - Volume: `./postgres-data` (persistent storage)

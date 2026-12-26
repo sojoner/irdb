@@ -13,6 +13,11 @@ DB_USER ?= postgres
 DB_NAME ?= database
 DB_PORT ?= 5432
 
+# Image architecture for docker-compose.yml: arm64 on macOS, amd64 elsewhere.
+# Override with e.g. `make compose-up IRDB_ARCH=arm64` (ARM Linux) or IRDB_ARCH=amd64 (Intel Mac).
+IRDB_ARCH ?= $(if $(filter Darwin,$(shell uname -s)),arm64,amd64)
+export IRDB_ARCH
+
 # BuildKit configuration
 DOCKER_BUILDKIT ?= 1
 BUILDKIT_PROGRESS ?= plain

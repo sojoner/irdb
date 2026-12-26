@@ -49,6 +49,8 @@ Images are tagged per architecture: on arm64, use `1.1.0-arm64` instead. There i
 
 **1.0.0 moves from PostgreSQL 18 to 19.** Existing data must be dumped and restored: see [Upgrading from 0.1.x](docs/02-deployment.md#upgrading-from-01x-postgresql-18-to-19).
 
+`make compose-up` picks the image for your OS: arm64 on macOS, amd64 on Linux. If you run `docker compose` directly on a Mac, run `export IRDB_ARCH=arm64` first.
+
 To update within the same PostgreSQL major version, pull the new tag and recreate the container:
 
 ```bash

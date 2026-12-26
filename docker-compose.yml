@@ -26,7 +26,9 @@ services:
     depends_on:
       - postgres
   postgres:
-    image: docker.io/sojoner/database:1.1.0-amd64
+    # The Makefile sets IRDB_ARCH from the OS (macOS: arm64, otherwise amd64).
+    # When running docker compose directly on a Mac: export IRDB_ARCH=arm64
+    image: docker.io/sojoner/database:1.1.0-${IRDB_ARCH:-amd64}
     build:
       context: .
       # For multi-platform builds, specify target platforms
