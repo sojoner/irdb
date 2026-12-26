@@ -29,11 +29,11 @@ The database image is published to Docker Hub as `sojoner/database`. Pull the la
 docker pull sojoner/database:1.1.0-amd64
 ```
 
-1.1.0 is released for amd64 only. On arm64, use `1.0.0-arm64`, which does not have pg_major_clust. There is no plain `1.1.0` tag, and `latest` still points to 0.1.3 (PostgreSQL 18).
+Images are tagged per architecture: on arm64, use `1.1.0-arm64` instead. There is no plain `1.1.0` tag, and `latest` still points to 0.1.3 (PostgreSQL 18).
 
 | Version | Release | Docker Hub tag |
 |---------|---------|----------------|
-| 1.1.0 (adds pg_major_clust, pg_search 0.28.4) | [Release notes](https://github.com/sojoner/irdb/releases/tag/1.1.0) | [`1.1.0-amd64`](https://hub.docker.com/r/sojoner/database/tags?name=1.1.0) |
+| 1.1.0 (adds pg_major_clust, pg_search 0.28.4) | [Release notes](https://github.com/sojoner/irdb/releases/tag/1.1.0) | [`1.1.0-amd64`, `1.1.0-arm64`](https://hub.docker.com/r/sojoner/database/tags?name=1.1.0) |
 | 1.0.0 (PostgreSQL 19) | [Release notes](https://github.com/sojoner/irdb/releases/tag/1.0.0) | [`1.0.0-amd64`, `1.0.0-arm64`](https://hub.docker.com/r/sojoner/database/tags?name=1.0.0) |
 | 0.1.3 | [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.3) | [`sojoner/database:0.1.3`](https://hub.docker.com/r/sojoner/database/tags?name=0.1.3) |
 | 0.1.2 | [Release notes](https://github.com/sojoner/irdb/releases/tag/0.1.2) | [`sojoner/database:0.1.2`](https://hub.docker.com/r/sojoner/database/tags?name=0.1.2) |

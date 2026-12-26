@@ -28,7 +28,7 @@ IRDB is a study project exploring **Hybrid Search in PostgreSQL & Rust**. It com
 docker pull sojoner/database:1.1.0-amd64
 ```
 
-1.1.0 is released for amd64 only. On arm64, use `1.0.0-arm64`, which does not have pg_major_clust. There is no plain `1.1.0` tag, and `latest` still points to 0.1.3 (PostgreSQL 18).
+Images are tagged per architecture: on arm64, use `1.1.0-arm64` instead. There is no plain `1.1.0` tag, and `latest` still points to 0.1.3 (PostgreSQL 18).
 
 See the [Deployment Guide](./02-deployment.md#upgrading-from-01x-postgresql-18-to-19) for how to upgrade an existing install.
 

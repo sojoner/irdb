@@ -31,7 +31,7 @@ IRDB images are published to Docker Hub at [`sojoner/database`](https://hub.dock
 
 | Version | Docker Hub image | Release |
 |---------|------------------|---------|
-| 1.1.0 (adds pg_major_clust, pg_search 0.28.4) | `sojoner/database:1.1.0-amd64` | [1.1.0](https://github.com/sojoner/irdb/releases/tag/1.1.0) |
+| 1.1.0 (adds pg_major_clust, pg_search 0.28.4) | `sojoner/database:1.1.0-amd64`, `sojoner/database:1.1.0-arm64` | [1.1.0](https://github.com/sojoner/irdb/releases/tag/1.1.0) |
 | 1.0.0 (PostgreSQL 19) | `sojoner/database:1.0.0-amd64`, `sojoner/database:1.0.0-arm64` | [1.0.0](https://github.com/sojoner/irdb/releases/tag/1.0.0) |
 | 0.1.3 | `sojoner/database:0.1.3` | [0.1.3](https://github.com/sojoner/irdb/releases/tag/0.1.3) |
 | 0.1.2 | `sojoner/database:0.1.2` | [0.1.2](https://github.com/sojoner/irdb/releases/tag/0.1.2) |
@@ -39,7 +39,7 @@ IRDB images are published to Docker Hub at [`sojoner/database`](https://hub.dock
 | 0.1.0 | `sojoner/database:0.1.0` | [commit b60627b](https://github.com/sojoner/irdb/commit/b60627b) |
 | 0.0.1 | — | [v0.0.1](https://github.com/sojoner/irdb/releases/tag/v0.0.1) |
 
-1.1.0 is released for amd64 only. On arm64, use `1.0.0-arm64`, which does not have pg_major_clust.
+Images are tagged per architecture: on arm64, use `1.1.0-arm64` instead.
 
 ### Updating to a New Release
 
@@ -81,7 +81,7 @@ PostgreSQL 19 cannot read a PostgreSQL 18 data directory. Images from 1.0.0 on r
 docker exec database pg_dumpall -U postgres --globals-only > globals.sql
 docker exec database pg_dump -U postgres -d database -Fc > database.dump
 
-# On arm64, first: set the image tag in docker-compose.yml to 1.0.0-arm64
+# On arm64, first: set the image tag in docker-compose.yml to 1.1.0-arm64
 # 2. Start the new image on a new, empty volume (docker-compose.yml uses `pgdata19`)
 docker compose down
 docker compose pull postgres

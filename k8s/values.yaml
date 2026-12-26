@@ -4,7 +4,7 @@
 
 image:
   repository: "sojoner/database"
-  tag: "1.1.0-amd64"  # amd64 only; on arm64 use 1.0.0-arm64 and remove pg_major_clust below
+  tag: "1.1.0-amd64"  # on arm64 use 1.1.0-arm64
   majorVersion: 19
   pullPolicy: IfNotPresent
 

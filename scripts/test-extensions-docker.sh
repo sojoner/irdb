@@ -20,10 +20,11 @@ docker run -d \
   -e POSTGRES_PASSWORD="$DB_PASSWORD" \
   "$IMAGE_NAME" > /dev/null
 
-# Wait for PostgreSQL to be ready
+# Wait for PostgreSQL to be ready. Over TCP, because the temporary server that
+# runs the init scripts only listens on the socket.
 echo "⏳ Waiting for PostgreSQL..."
 for i in {1..30}; do
-  if docker exec "$CONTAINER_NAME" pg_isready -U postgres &>/dev/null; then
+  if docker exec "$CONTAINER_NAME" pg_isready -h 127.0.0.1 -U postgres &>/dev/null; then
     echo "✓ PostgreSQL ready"
     break
   fi
@@ -40,8 +41,8 @@ echo ""
 
 # Run extension test
 echo "▶ Running extension tests..."
-if docker exec "$CONTAINER_NAME" \
-  psql -U postgres -d postgres \
+if docker exec -i "$CONTAINER_NAME" \
+  psql -v ON_ERROR_STOP=1 -U postgres -d postgres \
   -f /dev/stdin < tests/sql/test_extensions.sql; then
   echo ""
   echo "✓ All extensions working!"
