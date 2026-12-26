@@ -10,7 +10,7 @@ ARG PGVECTOR_VERSION=1.0.0
 ARG AGE_VERSION=1.8.0
 # Commit of the tag v0.0.4-alpha
 ARG PG_MAJOR_CLUST_VERSION=0.0.4
-ARG PG_MAJOR_CLUST_COMMIT=3695737be606f72153832fbcbc66945da67f72fe
+ARG PG_MAJOR_CLUST_COMMIT=0b4f40cce5f920be7cb28ce6ffe6b4a286e5d0ee
 # At least rust-version in the extension's Cargo.toml, and exactly its pgrx version
 ARG RUST_VERSION=1.99.1
 ARG PGRX_VERSION=0.20.1
@@ -30,9 +30,7 @@ RUN git clone --depth 1 --branch PG${PG_MAJOR_VERSION}/v${AGE_VERSION}-rc0 https
     && cd /tmp/age && make -j"$(nproc)" && make install
 
 # ---- Source: pg_major_clust ----
-# While the repository is private, a build needs one of:
-#   GIT_AUTH_TOKEN=... docker buildx build --secret id=GIT_AUTH_TOKEN ...
-#   docker buildx build --build-context pg_major_clust_src=<checkout of that commit> ...
+# To build from a local checkout: --build-context pg_major_clust_src=<directory>
 FROM scratch AS pg_major_clust_src
 ARG PG_MAJOR_CLUST_COMMIT
 ADD https://github.com/sojoner/pg-major-clust.git#${PG_MAJOR_CLUST_COMMIT} /
